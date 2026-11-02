@@ -1,4 +1,4 @@
-
+﻿
 
 // -------------------------------
 // Progress
@@ -17,6 +17,12 @@ if (typeof syncOnLoad === "function" && studyMode !== "exam") {
     syncOnLoad(() => location.reload());
 
 }
+
+// -------------------------------
+// Choice Labels (IT Passport format)
+// -------------------------------
+
+const CHOICE_LABELS = ["ア", "イ", "ウ", "エ", "オ", "カ"];
 
 // -------------------------------
 // Shuffle Utilities
@@ -257,12 +263,42 @@ switch(studyMode){
 
         break;
 
+    case "searchResults":
+
+        const searchResultIds =
+        JSON.parse(
+
+            sessionStorage.getItem("searchResultQuestionIds") || "[]"
+
+        );
+
+        studyQuestions = questions.filter(q =>
+
+            searchResultIds.includes(q.id)
+
+        );
+
+        break;
+
     case "daily":
 
         ensureDailyChallenge(progress, questions);
 
-        const remainingDailyIds =
+        let remainingDailyIds =
         getDailyRemainingIds(progress);
+
+        // 万が一すべての問題が回答済みステータスになっていた場合でも、
+        // 学習画面を開いたときは本日の問題セットを最初から解けるようにリセットする
+        if (remainingDailyIds.length === 0 &&
+            progress.dailyChallenge &&
+            Array.isArray(progress.dailyChallenge.questionIds) &&
+            progress.dailyChallenge.questionIds.length > 0) {
+
+            progress.dailyChallenge.dailyStatus = {};
+            saveProgress(progress);
+            remainingDailyIds = [...progress.dailyChallenge.questionIds];
+
+        }
 
         studyQuestions = questions.filter(q =>
 
@@ -335,6 +371,35 @@ if(studyQuestions.length===0){
 
 }
 
+// 分野別・サブカテゴリ別学習で出題数の上限が指定されている場合、
+// 未学習や理解度が「理解できた」以外の問題を優先して指定数に絞り込む
+if (studyMode === "category" || studyMode === "subcategory") {
+
+    const limitRaw = sessionStorage.getItem("studyCountLimit") || "all";
+    const limitNum = parseInt(limitRaw, 10);
+
+    if (!isNaN(limitNum) && limitNum > 0 && studyQuestions.length > limitNum) {
+
+        const understandingMap = progress.understanding || {};
+
+        const priorityPool = studyQuestions.filter(q =>
+            understandingMap[q.id] !== "good"
+        );
+        const goodPool = studyQuestions.filter(q =>
+            understandingMap[q.id] === "good"
+        );
+
+        const combined = [
+            ...shuffleArray(priorityPool),
+            ...shuffleArray(goodPool)
+        ];
+
+        studyQuestions = combined.slice(0, limitNum);
+
+    }
+
+}
+
 // 出題順と選択肢の内容・順番を、開くたびに毎回シャッフルする
 studyQuestions =
 shuffleArray(studyQuestions)
@@ -354,6 +419,12 @@ progress.correct || 0;
 
 let totalAnswered =
 progress.totalAnswered || 0;
+
+let sessionCorrect = 0;
+
+let sessionAnswered = 0;
+
+let isCurrentQuestionAnswered = false;
 
 // ===============================
 // Elements
@@ -417,6 +488,56 @@ document.getElementById("progressBar");
 // Initialize
 // ===============================
 
+const examTimerEl =
+document.getElementById("examTimer");
+
+let examTimerInterval = null;
+let examRemainingSeconds = 120 * 60; // 120分（本番と同じ）
+
+if (isExamMode && examTimerEl) {
+
+    examTimerEl.style.display = "inline-flex";
+
+    function updateExamTimerDisplay() {
+
+        const mins = Math.floor(examRemainingSeconds / 60);
+        const secs = examRemainingSeconds % 60;
+
+        examTimerEl.textContent =
+        `⏱ 残り時間 ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+
+        if (examRemainingSeconds <= 600) {
+
+            examTimerEl.classList.add("warning");
+
+        }
+
+    }
+
+    updateExamTimerDisplay();
+
+    examTimerInterval = setInterval(() => {
+
+        examRemainingSeconds--;
+
+        if (examRemainingSeconds <= 0) {
+
+            clearInterval(examTimerInterval);
+            examRemainingSeconds = 0;
+            updateExamTimerDisplay();
+
+            alert("⏰ 試験時間（120分）が終了しました。ここまでの回答で採点します。");
+            finishExam();
+            return;
+
+        }
+
+        updateExamTimerDisplay();
+
+    }, 1000);
+
+}
+
 if(current >= studyQuestions.length){
 
     current = 0;
@@ -439,8 +560,38 @@ function showQuestion(){
 
     const q = studyQuestions[current];
 
-    number.textContent =
-    `問題 ${current + 1} / ${studyQuestions.length}`;
+    // デイリーモードでは設定された全体問題数に対する進捗を表示する
+    if (studyMode === "daily" && progress.dailyChallenge && progress.dailyChallenge.questionIds) {
+
+        const dailyTotal = progress.dailyChallenge.questionIds.length;
+        const remainingCount = studyQuestions.length;
+        const dailyDone = Math.max(0, dailyTotal - remainingCount);
+        const questionNum = dailyDone + current + 1;
+
+        if (dailyTotal > remainingCount) {
+
+            number.textContent =
+            `問題 ${questionNum} / ${dailyTotal} （残り ${remainingCount - current} 問）`;
+
+        } else {
+
+            number.textContent =
+            `問題 ${questionNum} / ${dailyTotal}`;
+
+        }
+
+        progressBar.style.width =
+        `${(dailyDone + current) / dailyTotal * 100}%`;
+
+    } else {
+
+        number.textContent =
+        `問題 ${current + 1} / ${studyQuestions.length}`;
+
+        progressBar.style.width =
+        `${current / studyQuestions.length * 100}%`;
+
+    }
 
     const stars =
     "★".repeat(q.level);
@@ -517,7 +668,20 @@ function showQuestion(){
 
         button.className = "choice";
 
-        button.textContent = choice;
+        const label = CHOICE_LABELS[index] || "";
+
+        const labelSpan =
+        document.createElement("span");
+        labelSpan.className = "choiceLabel";
+        labelSpan.textContent = label;
+
+        const textSpan =
+        document.createElement("span");
+        textSpan.className = "choiceText";
+        textSpan.textContent = choice;
+
+        button.appendChild(labelSpan);
+        button.appendChild(textSpan);
 
         button.onclick = ()=>{
 
@@ -529,11 +693,24 @@ function showQuestion(){
 
     });
 
-    scoreText.textContent =
-    `${correctCount} / ${totalAnswered} 正解`;
+    isCurrentQuestionAnswered = false;
 
-    progressBar.style.width =
-    `${current / studyQuestions.length * 100}%`;
+    if (nextBtn) {
+
+        nextBtn.disabled = true;
+        nextBtn.textContent = "選択肢を選んでください";
+
+    }
+
+    const sessionRate =
+    sessionAnswered === 0
+        ? 0
+        : Math.round(sessionCorrect / sessionAnswered * 100);
+
+    scoreText.textContent =
+    sessionAnswered === 0
+        ? `今回の正解: 0 / 0`
+        : `今回の正解: ${sessionCorrect} / ${sessionAnswered}（${sessionRate}%）`;
 
 }
 
@@ -542,6 +719,10 @@ function showQuestion(){
 // ===============================
 
 function answer(index){
+
+    if (isCurrentQuestionAnswered) return;
+
+    isCurrentQuestionAnswered = true;
 
     const q = studyQuestions[current];
 
@@ -583,18 +764,22 @@ function answer(index){
     // 結果表示
     result.style.display = "block";
 
-    if(index === q.answer){
+    const correctLabel = CHOICE_LABELS[q.answer] || "";
+    const isCorrect = index === q.answer;
 
+    sessionAnswered++;
+    totalAnswered++;
+
+    if(isCorrect){
+
+        sessionCorrect++;
         correctCount++;
-        totalAnswered++;
 
         result.className = "result correct";
 
-        resultTitle.textContent = "⭕ 正解！";
+        resultTitle.textContent = `⭕ 正解！　正解は【${correctLabel}】です`;
 
     }else{
-
-        totalAnswered++;
 
         if(!progress.weakQuestions.includes(q.id)){
 
@@ -604,7 +789,72 @@ function answer(index){
 
         result.className = "result wrong";
 
-        resultTitle.textContent = "❌ 不正解";
+        resultTitle.textContent = `❌ 不正解…　正解は【${correctLabel}】でした`;
+
+    }
+
+    const sessionRate = Math.round(sessionCorrect / sessionAnswered * 100);
+    scoreText.textContent = `今回の正解: ${sessionCorrect} / ${sessionAnswered}（${sessionRate}%）`;
+
+    // 理解度ボタンを押さずに「次の問題」へ進んでも未回答扱いにならないよう、
+    // 4択回答時点で自動的に初期理解度（正解なら「理解できた」、不正解なら「苦手」）を記録する
+    // （後から理解度ボタンを押した場合はそちらで上書きされる）
+    const autoLevel = isCorrect ? "good" : "bad";
+
+    if (studyMode === "daily") {
+
+        if (!progress.dailyChallenge.dailyStatus) {
+
+            progress.dailyChallenge.dailyStatus = {};
+
+        }
+
+        if (!(q.id in progress.dailyChallenge.dailyStatus)) {
+
+            progress.dailyChallenge.dailyStatus[q.id] = autoLevel;
+
+        }
+
+    }
+
+    if (!progress.understanding[q.id] || !isCorrect) {
+
+        progress.understanding[q.id] = autoLevel;
+
+    }
+
+    const currentLevelToShow =
+    studyMode === "daily"
+        ? progress.dailyChallenge.dailyStatus[q.id]
+        : progress.understanding[q.id];
+
+    [understandGood, understandNormal, understandBad].forEach(btn => {
+        if (btn) btn.classList.remove("selected");
+    });
+
+    if (currentLevelToShow === "good" && understandGood) {
+        understandGood.classList.add("selected");
+    } else if (currentLevelToShow === "normal" && understandNormal) {
+        understandNormal.classList.add("selected");
+    } else if (currentLevelToShow === "bad" && understandBad) {
+        understandBad.classList.add("selected");
+    }
+
+    if (nextBtn) {
+
+        nextBtn.disabled = false;
+
+        const isLast = (current + 1) >= studyQuestions.length;
+
+        if (isLast) {
+
+            nextBtn.textContent = isExamMode ? "採点結果を見る →" : "学習を完了する →";
+
+        } else {
+
+            nextBtn.textContent = "次の問題 →";
+
+        }
 
     }
 
@@ -699,8 +949,10 @@ function answer(index){
 
             div.className = "choiceExplanation";
 
+            const label = CHOICE_LABELS[i] || (i + 1);
+
             div.innerHTML =
-            `<strong>${i+1}.</strong> ${item}`;
+            `<strong>${label}.</strong> ${item}`;
 
             choiceArea.appendChild(div);
 
@@ -770,6 +1022,29 @@ saveProgress(progress);
 
 function finishExam(){
 
+    if (examTimerInterval) {
+
+        clearInterval(examTimerInterval);
+        examTimerInterval = null;
+
+    }
+
+    // 時間切れ等で未回答の問題がある場合は不正解として補完する
+    const answeredIds = new Set(examAnswers.map(a => a.id));
+    studyQuestions.forEach(q => {
+
+        if (!answeredIds.has(q.id)) {
+
+            examAnswers.push({
+                id: q.id,
+                category: q.category,
+                correct: false
+            });
+
+        }
+
+    });
+
     const categories = ["ストラテジ系","マネジメント系","テクノロジ系"];
 
     const stats = {};
@@ -803,7 +1078,9 @@ function finishExam(){
     examAnswers.filter(a=>!a.correct).map(a=>a.id);
 
     const totalScore =
-    Math.round(totalCorrect / examAnswers.length * 1000);
+    examAnswers.length === 0
+        ? 0
+        : Math.round(totalCorrect / examAnswers.length * 1000);
 
     const passed =
     totalScore >= 600 &&
@@ -939,27 +1216,25 @@ nextBtn.onclick = () => {
     if (current >= studyQuestions.length) {
 
         const rate =
-            totalAnswered === 0
+            sessionAnswered === 0
                 ? 0
-                : Math.round(correctCount / totalAnswered * 100);
+                : Math.round(sessionCorrect / sessionAnswered * 100);
 
         alert(
-`学習終了！
+`🎉 学習終了！
 
-正答数
-${correctCount} / ${totalAnswered}
-
-正答率
-${rate}%`
+今回の正答数：${sessionCorrect} / ${sessionAnswered} 問
+今回の正答率：${rate}%`
         );
 
         progress.current = 0;
-progress.correct = correctCount;
-progress.totalAnswered = totalAnswered;
+        progress.correct = correctCount;
+        progress.totalAnswered = totalAnswered;
 
-saveProgress(progress);
+        saveProgress(progress);
 
-location.href = "../index.html";
+        location.href = "../index.html";
+        return;
 
     }
 
@@ -1054,3 +1329,53 @@ if (understandBad) {
     };
 
 }
+
+// ===============================
+// Keyboard Shortcuts
+// ===============================
+
+document.addEventListener("keydown", (e) => {
+
+    // 入力欄にフォーカスがある場合はショートカットを無効化
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+    if (!isCurrentQuestionAnswered) {
+
+        const keyMap = {
+            "1": 0, "a": 0, "A": 0,
+            "2": 1, "b": 1, "B": 1,
+            "3": 2, "c": 2, "C": 2,
+            "4": 3, "d": 3, "D": 3
+        };
+
+        if (e.key in keyMap) {
+
+            const idx = keyMap[e.key];
+            const choiceBtns = document.querySelectorAll(".choice");
+
+            if (idx < choiceBtns.length) {
+
+                e.preventDefault();
+                answer(idx);
+
+            }
+
+        }
+
+    } else {
+
+        if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
+
+            if (nextBtn && !nextBtn.disabled) {
+
+                e.preventDefault();
+                nextBtn.click();
+
+            }
+
+        }
+
+    }
+
+});

@@ -1,4 +1,4 @@
-/* ==========================
+﻿/* ==========================
    Home
 ========================== */
 
@@ -924,5 +924,479 @@
     text-align:center;
 
     font-size:14px;
+
+}
+/* ==========================
+   Category Count Filter
+========================== */
+
+.categoryCountFilter{
+
+    display:flex;
+
+    align-items:center;
+
+    flex-wrap:wrap;
+
+    gap:8px;
+
+    margin-bottom:18px;
+
+}
+
+.filterLabel{
+
+    font-size:14px;
+
+    font-weight:bold;
+
+    color:#444;
+
+}
+
+.countFilterBtn{
+
+    padding:6px 14px;
+
+    border:1px solid #c5d8f0;
+
+    border-radius:999px;
+
+    background:#fff;
+
+    color:#1565c0;
+
+    font-size:13px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    transition:.2s;
+
+}
+
+.countFilterBtn:hover{
+
+    background:#f0f7ff;
+
+}
+
+.countFilterBtn.active{
+
+    background:#1976d2;
+
+    color:#fff;
+
+    border-color:#1976d2;
+
+}
+
+/* ==========================
+   Modals (Analytics & Search)
+========================== */
+
+.homeModalOverlay{
+
+    position:fixed;
+
+    inset:0;
+
+    background:rgba(0,0,0,.5);
+
+    z-index:1000;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    padding:16px;
+
+}
+
+.homeModalPanel{
+
+    background:#fff;
+
+    width:100%;
+
+    max-width:760px;
+
+    max-height:86vh;
+
+    border-radius:18px;
+
+    box-shadow:0 15px 40px rgba(0,0,0,.25);
+
+    display:flex;
+
+    flex-direction:column;
+
+    overflow:hidden;
+
+}
+
+.homeModalHeader{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:18px 24px;
+
+    border-bottom:1px solid #eee;
+
+    background:#f8faff;
+
+}
+
+.homeModalHeader h2{
+
+    font-size:20px;
+
+    color:#1565c0;
+
+    margin:0;
+
+}
+
+.homeModalClose{
+
+    background:none;
+
+    border:none;
+
+    font-size:22px;
+
+    color:#666;
+
+    cursor:pointer;
+
+    padding:4px 8px;
+
+}
+
+.homeModalBody{
+
+    padding:22px 24px;
+
+    overflow-y:auto;
+
+}
+
+/* Search Modal */
+
+.searchBoxRow{
+
+    display:flex;
+
+    gap:10px;
+
+    flex-wrap:wrap;
+
+    margin-bottom:12px;
+
+}
+
+.questionSearchInput{
+
+    flex:1;
+
+    min-width:220px;
+
+    padding:12px 14px;
+
+    border:2px solid #d0e2f7;
+
+    border-radius:10px;
+
+    font-size:15px;
+
+}
+
+.questionSearchInput:focus{
+
+    outline:none;
+
+    border-color:#1976d2;
+
+}
+
+.searchPracticeAllBtn{
+
+    padding:10px 18px;
+
+    font-size:14px;
+
+    white-space:nowrap;
+
+}
+
+.searchPracticeAllBtn:disabled{
+
+    background:#ccc;
+
+    color:#666;
+
+    cursor:not-allowed;
+
+}
+
+.searchResultCount{
+
+    font-size:13px;
+
+    color:#666;
+
+    margin-bottom:12px;
+
+}
+
+.searchResultList{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:10px;
+
+}
+
+.searchResultItem{
+
+    border:1px solid #e3edf8;
+
+    background:#f9fbff;
+
+    border-radius:12px;
+
+    padding:14px 16px;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    gap:12px;
+
+}
+
+.searchResultMeta{
+
+    font-size:12px;
+
+    color:#1976d2;
+
+    font-weight:bold;
+
+    margin-bottom:4px;
+
+}
+
+.searchResultQuestion{
+
+    font-size:14px;
+
+    color:#333;
+
+    line-height:1.5;
+
+}
+
+.searchSingleBtn{
+
+    padding:7px 14px;
+
+    border:1px solid #1976d2;
+
+    border-radius:8px;
+
+    background:#fff;
+
+    color:#1976d2;
+
+    font-size:12px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    white-space:nowrap;
+
+}
+
+.searchSingleBtn:hover{
+
+    background:#1976d2;
+
+    color:#fff;
+
+}
+
+/* Analytics Modal */
+
+.analyticsBlock{
+
+    margin-bottom:24px;
+
+}
+
+.analyticsBlock h3{
+
+    font-size:16px;
+
+    color:#1565c0;
+
+    margin-bottom:12px;
+
+    border-left:4px solid #1976d2;
+
+    padding-left:10px;
+
+}
+
+.understandingBarRow{
+
+    display:grid;
+
+    grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+
+    gap:10px;
+
+    margin-bottom:10px;
+
+}
+
+.understandingStatCard{
+
+    border-radius:10px;
+
+    padding:12px;
+
+    text-align:center;
+
+    font-size:13px;
+
+}
+
+.understandingStatCard strong{
+
+    display:block;
+
+    font-size:20px;
+
+    margin-top:4px;
+
+}
+
+.statGood{ background:#e8f5e9; color:#2e7d32; }
+.statNormal{ background:#fff8e1; color:#f57f17; }
+.statBad{ background:#ffebee; color:#c62828; }
+.statUnseen{ background:#f5f5f5; color:#616161; }
+
+.analyticsCategoryRow{
+
+    margin-bottom:12px;
+
+}
+
+.analyticsCategoryHeader{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    font-size:14px;
+
+    font-weight:bold;
+
+    margin-bottom:5px;
+
+}
+
+.analyticsBarBg{
+
+    height:10px;
+
+    background:#e8eef5;
+
+    border-radius:999px;
+
+    overflow:hidden;
+
+}
+
+.analyticsBarFill{
+
+    height:100%;
+
+    background:linear-gradient(90deg,#1976d2,#64b5f6);
+
+}
+
+.examHistoryList{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:8px;
+
+}
+
+.examHistoryItem{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:10px 14px;
+
+    background:#f9fbff;
+
+    border:1px solid #e3edf8;
+
+    border-radius:10px;
+
+    font-size:14px;
+
+}
+
+.examBadgePass{
+
+    background:#e8f5e9;
+
+    color:#2e7d32;
+
+    padding:3px 10px;
+
+    border-radius:999px;
+
+    font-weight:bold;
+
+    font-size:12px;
+
+}
+
+.examBadgeFail{
+
+    background:#ffebee;
+
+    color:#c62828;
+
+    padding:3px 10px;
+
+    border-radius:999px;
+
+    font-weight:bold;
+
+    font-size:12px;
 
 }

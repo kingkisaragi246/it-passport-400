@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ja">
 
 <head>
@@ -350,9 +350,23 @@ class="menuCard">
 
 <p class="categoryHint">
 
-苦手な分野、伸ばしたい分野を選んで集中的に学習できます
+苦手な分野、伸ばしたい分野を選んで集中的に学習できます（未学習・苦手を優先して出題します）
 
 </p>
+
+<div class="categoryCountFilter" id="categoryCountFilter">
+
+<span class="filterLabel">1回の出題数：</span>
+
+<button type="button" class="countFilterBtn" data-limit="10">10問</button>
+
+<button type="button" class="countFilterBtn" data-limit="20">20問</button>
+
+<button type="button" class="countFilterBtn" data-limit="50">50問</button>
+
+<button type="button" class="countFilterBtn active" data-limit="all">全問</button>
+
+</div>
 
 <div id="categoryButtons" class="categoryGrid">
 
@@ -448,25 +462,25 @@ class="menuCard">
 
 </button>
 
-<button class="menuCard" disabled>
+<button class="menuCard" id="analyticsBtn">
 
-📊 学習分析
+<h3>📊 学習分析</h3>
 
 <p>
 
-Version2.0
+分野別の習熟度や模擬試験の推移を確認
 
 </p>
 
 </button>
 
-<button class="menuCard" disabled>
+<button class="menuCard" id="searchBtn">
 
-🔍 検索
+<h3>🔍 問題検索</h3>
 
 <p>
 
-Version1.2
+キーワードから関連問題を検索して演習
 
 </p>
 
@@ -475,6 +489,35 @@ Version1.2
 </div>
 
 </section>
+
+<!-- 📊 学習分析モーダル -->
+<div id="analyticsModal" class="homeModalOverlay" style="display:none;">
+<div class="homeModalPanel">
+<div class="homeModalHeader">
+<h2>📊 学習分析レポート</h2>
+<button id="analyticsCloseBtn" class="homeModalClose">✕</button>
+</div>
+<div id="analyticsContent" class="homeModalBody"></div>
+</div>
+</div>
+
+<!-- 🔍 問題検索モーダル -->
+<div id="searchModal" class="homeModalOverlay" style="display:none;">
+<div class="homeModalPanel">
+<div class="homeModalHeader">
+<h2>🔍 問題検索</h2>
+<button id="searchCloseBtn" class="homeModalClose">✕</button>
+</div>
+<div class="homeModalBody">
+<div class="searchBoxRow">
+<input type="text" id="questionSearchInput" class="questionSearchInput" placeholder="キーワードを入力（例：暗号、SQL、SLA、著作権 など）">
+<button id="searchPracticeAllBtn" class="primaryButton searchPracticeAllBtn" disabled>検索結果をまとめて解く</button>
+</div>
+<p id="searchResultCount" class="searchResultCount">キーワードを入力すると問題が表示されます</p>
+<div id="searchResultList" class="searchResultList"></div>
+</div>
+</div>
+</div>
 
 </main>
 
@@ -485,7 +528,6 @@ Version1.2
 <script src="data/projectManagement.js"></script>
 <script src="data/systemDevelopment.js"></script>
 <script src="data/systemHardware.js"></script>
-<script src="data/algorithm.js"></script>
 <script src="data/law.js"></script>
 <script src="data/serviceManagement.js"></script>
 <script src="data/aiCloud.js"></script>

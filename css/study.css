@@ -1,4 +1,4 @@
-/* ==========================
+﻿/* ==========================
    Study
 ========================== */
 
@@ -118,7 +118,13 @@
 
 .choice{
 
-    padding:18px;
+    display:flex;
+
+    align-items:flex-start;
+
+    gap:14px;
+
+    padding:16px 18px;
 
     border:2px solid #ddd;
 
@@ -133,6 +139,8 @@
     text-align:left;
 
     font-size:17px;
+
+    line-height:1.6;
 
 }
 
@@ -157,6 +165,74 @@
     background:#ffebee;
 
     border-color:#e53935;
+
+}
+
+.choiceLabel{
+
+    display:inline-flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    flex-shrink:0;
+
+    width:32px;
+
+    height:32px;
+
+    border-radius:50%;
+
+    background:#eef2f7;
+
+    color:#1976d2;
+
+    font-weight:bold;
+
+    font-size:16px;
+
+    border:1px solid #c5d7ed;
+
+    transition:.2s;
+
+}
+
+.choice:hover .choiceLabel{
+
+    background:#1976d2;
+
+    color:white;
+
+    border-color:#1976d2;
+
+}
+
+.choice.correct .choiceLabel{
+
+    background:#43a047;
+
+    color:white;
+
+    border-color:#43a047;
+
+}
+
+.choice.wrong .choiceLabel{
+
+    background:#e53935;
+
+    color:white;
+
+    border-color:#e53935;
+
+}
+
+.choiceText{
+
+    flex:1;
+
+    padding-top:2px;
 
 }
 
@@ -447,6 +523,115 @@
     .bad{
 
         width:100%;
+
+    }
+
+}
+/* ==========================
+   Timer & Shortcut Hint
+========================== */
+
+.studyMetaRow{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    flex-wrap:wrap;
+
+    gap:10px;
+
+    margin-bottom:10px;
+
+}
+
+.studyMetaRow #scoreText{
+
+    margin-bottom:0;
+
+    margin-left:auto;
+
+}
+
+.examTimer{
+
+    display:inline-flex;
+
+    align-items:center;
+
+    gap:6px;
+
+    background:#e3f2fd;
+
+    color:#1565c0;
+
+    border:1px solid #90caf9;
+
+    padding:6px 14px;
+
+    border-radius:999px;
+
+    font-weight:bold;
+
+    font-size:15px;
+
+    font-variant-numeric:tabular-nums;
+
+}
+
+.examTimer.warning{
+
+    background:#ffebee;
+
+    color:#c62828;
+
+    border-color:#ef9a9a;
+
+    animation:pulseTimer 1.2s infinite;
+
+}
+
+@keyframes pulseTimer{
+
+    0%,100%{ opacity:1; }
+
+    50%{ opacity:.65; }
+
+}
+
+#nextBtn:disabled{
+
+    background:#ccc;
+
+    color:#666;
+
+    cursor:not-allowed;
+
+    box-shadow:none;
+
+    transform:none;
+
+}
+
+.shortcutHint{
+
+    text-align:center;
+
+    font-size:13px;
+
+    color:#777;
+
+    margin-top:12px;
+
+}
+
+@media(max-width:768px){
+
+    .shortcutHint{
+
+        display:none;
 
     }
 

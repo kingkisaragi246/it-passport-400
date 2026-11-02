@@ -1,4 +1,4 @@
-// ===============================
+﻿// ===============================
 // Home
 // ===============================
 
@@ -738,82 +738,94 @@ document.getElementById("dailyChallengeCard");
 
 if (dailyChallengeCard && progress.dailyChallenge) {
 
-    const daily = progress.dailyChallenge;
+    function renderDailyChallenge() {
 
-    const remaining =
-    typeof getDailyRemainingIds === "function"
-        ? getDailyRemainingIds(progress)
-        : [];
+        const daily = progress.dailyChallenge;
 
-    const total = daily.questionIds.length;
-    const doneCount = total - remaining.length;
-    const percent =
-    total === 0 ? 0 : Math.round(doneCount / total * 100);
+        const remaining =
+        typeof getDailyRemainingIds === "function"
+            ? getDailyRemainingIds(progress)
+            : [];
 
-    const statusEl =
-    document.getElementById("dailyChallengeStatus");
+        const total = (daily.questionIds || []).length;
+        const doneCount = total - remaining.length;
+        const percent =
+        total === 0 ? 0 : Math.round(doneCount / total * 100);
 
-    const progressBarEl =
-    document.getElementById("dailyChallengeProgressBar");
+        const statusEl =
+        document.getElementById("dailyChallengeStatus");
 
-    const descEl =
-    document.getElementById("dailyChallengeDesc");
+        const progressBarEl =
+        document.getElementById("dailyChallengeProgressBar");
 
-    const btnEl =
-    document.getElementById("dailyChallengeBtn");
+        const descEl =
+        document.getElementById("dailyChallengeDesc");
 
-    if (statusEl) {
+        const btnEl =
+        document.getElementById("dailyChallengeBtn");
 
-        statusEl.textContent =
-        `${doneCount} / ${total} 問`;
+        if (statusEl) {
 
-    }
+            statusEl.textContent =
+            `${doneCount} / ${total} 問`;
 
-    if (progressBarEl) {
+        }
 
-        progressBarEl.style.width = `${percent}%`;
+        if (progressBarEl) {
 
-        progressBarEl.classList.toggle(
+            progressBarEl.style.width = `${percent}%`;
 
-            "dailyChallengeProgressBarDone",
-            remaining.length === 0
+            progressBarEl.classList.toggle(
 
-        );
+                "dailyChallengeProgressBarDone",
+                remaining.length === 0
 
-    }
-
-    if (descEl) {
-
-        descEl.textContent =
-        remaining.length === 0
-            ? "🎉 本日の学習は完了しました！お疲れさまでした。"
-            : "3分野合計10問すべて「理解できた」を目指しましょう。前日に終わらなかった分がある場合は、それを優先して出題します。";
-
-    }
-
-    if (btnEl) {
-
-        btnEl.textContent =
-        remaining.length === 0
-            ? "今日の分は完了しました"
-            : (doneCount === 0 ? "今日の学習を始める" : "今日の学習を続ける");
-
-        btnEl.disabled =
-        remaining.length === 0;
-
-        btnEl.onclick = () => {
-
-            sessionStorage.setItem(
-                "studyMode",
-                "daily"
             );
 
-            location.href =
-            "pages/study.html";
+        }
 
-        };
+        if (descEl) {
+
+            descEl.textContent =
+            remaining.length === 0
+                ? "🎉 本日の学習は完了しました！お疲れさまでした。"
+                : `3分野合計${daily.dailyQuestionCount || total || 10}問すべて「理解できた」を目指しましょう。前日に終わらなかった分がある場合は、それを優先して出題します。`;
+
+        }
+
+        if (btnEl) {
+
+            btnEl.textContent =
+            remaining.length === 0
+                ? "🔄 今日の課題をもう一度解く"
+                : (doneCount === 0 ? "今日の学習を始める" : "今日の学習を続ける");
+
+            btnEl.disabled = false;
+
+            btnEl.onclick = () => {
+
+                if (remaining.length === 0) {
+
+                    daily.dailyStatus = {};
+                    saveProgress(progress);
+
+                }
+
+                sessionStorage.setItem(
+                    "studyMode",
+                    "daily"
+                );
+
+                location.href =
+                "pages/study.html";
+
+            };
+
+        }
 
     }
+
+    renderDailyChallenge();
 
     // -------------------------------
     // 1日の問題数の設定
@@ -825,7 +837,7 @@ if (dailyChallengeCard && progress.dailyChallenge) {
     if (dailyQuestionCountInput) {
 
         dailyQuestionCountInput.value =
-        daily.dailyQuestionCount || 10;
+        progress.dailyChallenge.dailyQuestionCount || 10;
 
         dailyQuestionCountInput.onchange = () => {
 
@@ -836,12 +848,13 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
                 setDailyQuestionCount(progress, value);
 
-                if (descEl) {
+                if (typeof ensureDailyChallenge === "function" && typeof questions !== "undefined") {
 
-                    descEl.textContent =
-                    `次の新しい1日分から、合計${value}問（うち間違えた問題の復習が最大5問）に切り替わります。`;
+                    ensureDailyChallenge(progress, questions);
 
                 }
+
+                renderDailyChallenge();
 
             }
 
@@ -1015,6 +1028,365 @@ if (dailyChallengeResetBtn && typeof resetDailyChallenge === "function") {
         alert("「毎日の学習」の記録をリセットしました。");
 
         location.reload();
+
+    };
+
+}
+// ===============================
+// 分野別学習の出題数フィルタ（10問 / 20問 / 50問 / 全問）
+// ===============================
+
+const categoryCountFilter =
+document.getElementById("categoryCountFilter");
+
+if (categoryCountFilter) {
+
+    const filterBtns =
+    categoryCountFilter.querySelectorAll(".countFilterBtn");
+
+    const savedLimit =
+    sessionStorage.getItem("studyCountLimit") || "all";
+
+    filterBtns.forEach(btn => {
+
+        const limitVal = btn.getAttribute("data-limit");
+
+        btn.classList.toggle("active", limitVal === savedLimit);
+
+        btn.onclick = () => {
+
+            sessionStorage.setItem("studyCountLimit", limitVal);
+
+            filterBtns.forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+
+        };
+
+    });
+
+}
+
+// ===============================
+// 🔍 問題検索モーダル
+// ===============================
+
+const searchBtn =
+document.getElementById("searchBtn");
+
+const searchModal =
+document.getElementById("searchModal");
+
+const searchCloseBtn =
+document.getElementById("searchCloseBtn");
+
+const questionSearchInput =
+document.getElementById("questionSearchInput");
+
+const searchPracticeAllBtn =
+document.getElementById("searchPracticeAllBtn");
+
+const searchResultCount =
+document.getElementById("searchResultCount");
+
+const searchResultList =
+document.getElementById("searchResultList");
+
+let currentSearchMatchedIds = [];
+
+if (searchBtn && searchModal) {
+
+    searchBtn.onclick = () => {
+
+        searchModal.style.display = "flex";
+
+        if (questionSearchInput) {
+
+            questionSearchInput.focus();
+
+        }
+
+    };
+
+    if (searchCloseBtn) {
+
+        searchCloseBtn.onclick = () => {
+
+            searchModal.style.display = "none";
+
+        };
+
+    }
+
+    searchModal.onclick = (e) => {
+
+        if (e.target === searchModal) {
+
+            searchModal.style.display = "none";
+
+        }
+
+    };
+
+    if (questionSearchInput) {
+
+        questionSearchInput.oninput = () => {
+
+            const kw = questionSearchInput.value.trim();
+
+            if (!kw) {
+
+                currentSearchMatchedIds = [];
+                searchResultCount.textContent = "キーワードを入力すると問題が表示されます";
+                searchResultList.innerHTML = "";
+                if (searchPracticeAllBtn) {
+                    searchPracticeAllBtn.disabled = true;
+                    searchPracticeAllBtn.textContent = "検索結果をまとめて解く";
+                }
+                return;
+
+            }
+
+            const matched = searchQuestions(kw);
+            currentSearchMatchedIds = matched.map(q => q.id);
+
+            searchResultCount.textContent =
+            `「${kw}」の検索結果：${matched.length} 問`;
+
+            if (searchPracticeAllBtn) {
+
+                searchPracticeAllBtn.disabled = matched.length === 0;
+                searchPracticeAllBtn.textContent =
+                matched.length > 0
+                    ? `検索結果をまとめて解く（${matched.length}問）`
+                    : "検索結果をまとめて解く";
+
+            }
+
+            searchResultList.innerHTML = "";
+
+            matched.slice(0, 50).forEach(q => {
+
+                const item = document.createElement("div");
+                item.className = "searchResultItem";
+
+                const info = document.createElement("div");
+                const meta = document.createElement("div");
+                meta.className = "searchResultMeta";
+                meta.textContent = q.subcategory
+                    ? `${q.category} ＞ ${q.subcategory}`
+                    : q.category;
+
+                const qText = document.createElement("div");
+                qText.className = "searchResultQuestion";
+                qText.textContent = q.question;
+
+                info.appendChild(meta);
+                info.appendChild(qText);
+
+                const singleBtn = document.createElement("button");
+                singleBtn.className = "searchSingleBtn";
+                singleBtn.textContent = "この問題を解く";
+                singleBtn.onclick = () => {
+
+                    sessionStorage.setItem(
+                        "searchResultQuestionIds",
+                        JSON.stringify([q.id])
+                    );
+                    sessionStorage.setItem("studyMode", "searchResults");
+                    location.href = "pages/study.html";
+
+                };
+
+                item.appendChild(info);
+                item.appendChild(singleBtn);
+                searchResultList.appendChild(item);
+
+            });
+
+        };
+
+    }
+
+    if (searchPracticeAllBtn) {
+
+        searchPracticeAllBtn.onclick = () => {
+
+            if (currentSearchMatchedIds.length === 0) return;
+
+            sessionStorage.setItem(
+                "searchResultQuestionIds",
+                JSON.stringify(currentSearchMatchedIds)
+            );
+            sessionStorage.setItem("studyMode", "searchResults");
+            location.href = "pages/study.html";
+
+        };
+
+    }
+
+}
+
+// ===============================
+// 📊 学習分析モーダル
+// ===============================
+
+const analyticsBtn =
+document.getElementById("analyticsBtn");
+
+const analyticsModal =
+document.getElementById("analyticsModal");
+
+const analyticsCloseBtn =
+document.getElementById("analyticsCloseBtn");
+
+const analyticsContent =
+document.getElementById("analyticsContent");
+
+function renderAnalyticsModal() {
+
+    if (!analyticsContent) return;
+
+    const totalQ = getQuestionCount();
+    const understanding = progress.understanding || {};
+
+    let goodCount = 0;
+    let normalCount = 0;
+    let badCount = 0;
+
+    questions.forEach(q => {
+
+        const lv = understanding[q.id];
+        if (lv === "good") goodCount++;
+        else if (lv === "normal") normalCount++;
+        else if (lv === "bad") badCount++;
+
+    });
+
+    const unseenCount = Math.max(0, totalQ - goodCount - normalCount - badCount);
+
+    // 1. 理解度内訳
+    let html = `
+    <div class="analyticsBlock">
+        <h3>1. 全${totalQ}問の理解度バランス</h3>
+        <div class="understandingBarRow">
+            <div class="understandingStatCard statGood">
+                😊 理解できた
+                <strong>${goodCount}問 (${Math.round(goodCount / totalQ * 100)}%)</strong>
+            </div>
+            <div class="understandingStatCard statNormal">
+                😐 普通
+                <strong>${normalCount}問 (${Math.round(normalCount / totalQ * 100)}%)</strong>
+            </div>
+            <div class="understandingStatCard statBad">
+                😢 苦手
+                <strong>${badCount}問 (${Math.round(badCount / totalQ * 100)}%)</strong>
+            </div>
+            <div class="understandingStatCard statUnseen">
+                📘 未評価・未学習
+                <strong>${unseenCount}問 (${Math.round(unseenCount / totalQ * 100)}%)</strong>
+            </div>
+        </div>
+    </div>
+    `;
+
+    // 2. 分野別の習得度＆正答率
+    html += `<div class="analyticsBlock"><h3>2. 分野別の習得率（理解できた割合）と正答率</h3>`;
+
+    const cats = getCategoryList();
+    cats.forEach(cat => {
+
+        const catQs = questions.filter(q => q.category === cat);
+        const catTotal = catQs.length;
+        const catGood = catQs.filter(q => understanding[q.id] === "good").length;
+        const masteryPct = catTotal === 0 ? 0 : Math.round(catGood / catTotal * 100);
+
+        const hist = progress.studyHistory.filter(h => {
+            const q = questions.find(x => x.id === h.id);
+            return q && q.category === cat;
+        });
+        const accText = hist.length === 0
+            ? "未回答"
+            : `正答率 ${Math.round(hist.filter(h => h.correct).length / hist.length * 100)}%`;
+
+        html += `
+        <div class="analyticsCategoryRow">
+            <div class="analyticsCategoryHeader">
+                <span>${cat}（${catGood} / ${catTotal}問 習得）</span>
+                <span>習得率 ${masteryPct}% ｜ ${accText}</span>
+            </div>
+            <div class="analyticsBarBg">
+                <div class="analyticsBarFill" style="width:${masteryPct}%"></div>
+            </div>
+        </div>
+        `;
+
+    });
+
+    html += `</div>`;
+
+    // 3. 模擬試験のスコア履歴
+    const examHistory = (progress.examHistory || []).slice().reverse();
+    html += `<div class="analyticsBlock"><h3>3. 模擬試験の受験履歴（直近）</h3>`;
+
+    if (examHistory.length === 0) {
+
+        html += `<p style="color:#666;font-size:14px;">まだ模擬試験の受験記録がありません。「📝 模擬試験（100問）」から挑戦してみましょう！</p>`;
+
+    } else {
+
+        html += `<div class="examHistoryList">`;
+        examHistory.slice(0, 10).forEach(item => {
+
+            const d = new Date(item.date);
+            const dateStr = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+            const badge = item.passed
+                ? `<span class="examBadgePass">合格圏（${item.totalScore}点 / 1000点）</span>`
+                : `<span class="examBadgeFail">あと一歩（${item.totalScore}点 / 1000点）</span>`;
+
+            html += `
+            <div class="examHistoryItem">
+                <span>📅 ${dateStr}</span>
+                ${badge}
+            </div>
+            `;
+
+        });
+        html += `</div>`;
+
+    }
+
+    html += `</div>`;
+
+    analyticsContent.innerHTML = html;
+
+}
+
+if (analyticsBtn && analyticsModal) {
+
+    analyticsBtn.onclick = () => {
+
+        renderAnalyticsModal();
+        analyticsModal.style.display = "flex";
+
+    };
+
+    if (analyticsCloseBtn) {
+
+        analyticsCloseBtn.onclick = () => {
+
+            analyticsModal.style.display = "none";
+
+        };
+
+    }
+
+    analyticsModal.onclick = (e) => {
+
+        if (e.target === analyticsModal) {
+
+            analyticsModal.style.display = "none";
+
+        }
 
     };
 

@@ -1,4 +1,4 @@
-// ===============================
+﻿// ===============================
 // Storage
 // ===============================
 
@@ -448,34 +448,87 @@ function ensureDailyChallenge(progress, allQuestions) {
 
     }
 
+    // 現在の問題一覧（allQuestions）に実在する問題IDの集合を作成し、
+    // 削除されたデータファイル等の「存在しない問題ID（幽霊ID）」をすべて除去する
+    const validIdSet = new Set((allQuestions || []).map(q => q.id));
+
+    if (validIdSet.size > 0) {
+
+        if (Array.isArray(progress.weakQuestions)) {
+            progress.weakQuestions = progress.weakQuestions.filter(id => validIdSet.has(id));
+        }
+
+        if (Array.isArray(progress.favoriteQuestions)) {
+            progress.favoriteQuestions = progress.favoriteQuestions.filter(id => validIdSet.has(id));
+        }
+
+        if (progress.understanding && typeof progress.understanding === "object") {
+            Object.keys(progress.understanding).forEach(idKey => {
+                if (!validIdSet.has(Number(idKey))) {
+                    delete progress.understanding[idKey];
+                }
+            });
+        }
+
+        if (Array.isArray(daily.questionIds)) {
+            daily.questionIds = daily.questionIds.filter(id => validIdSet.has(id));
+        }
+
+        if (daily.dailyStatus && typeof daily.dailyStatus === "object") {
+            Object.keys(daily.dailyStatus).forEach(idKey => {
+                if (!validIdSet.has(Number(idKey))) {
+                    delete daily.dailyStatus[idKey];
+                }
+            });
+        }
+
+    }
+
     const today = todayDateString();
 
     if (daily.date === today) {
 
-        // 今日の分はすでに生成済み。
-        // ただし、以下の条件をすべて満たす場合は、設定変更をすぐに反映するため
-        // 今日の分を作り直す：
-        // ・繰り越し（前日までの未消化分）ではない＝新規に生成された今日の分である
-        // ・今日の問題数が、現在の設定と異なる
-        // ・今日の問題に、まだ1問も回答（理解度の記録）がない
-        //   （すでに一部でも取り組んでいる場合は、進行中の課題を壊さないよう
-        //   そのまま維持し、次の新しい日から新しい設定を反映する）
-        const notCarryover =
-        daily.isCarryover !== true;
+        // 過去の日付の dailyStatus がリセットされずに残っていた場合（statusDate不一致）は
+        // 今日まだ解いていない問題が完了扱いになるのを防ぐため即座にクリアする
+        if (daily.statusDate !== today) {
+
+            daily.dailyStatus = {};
+            daily.statusDate = today;
+            saveProgress(progress);
+
+        }
+
+        // 問題リストが空になっている場合や、設定問題数と異なり未回答の場合は再生成する
+        const isEmpty =
+        !Array.isArray(daily.questionIds) || daily.questionIds.length === 0;
 
         const countMismatch =
-        daily.questionIds.length !== daily.dailyQuestionCount;
+        !isEmpty && daily.questionIds.length !== daily.dailyQuestionCount;
 
         const nothingAnsweredYet =
-        daily.questionIds.every(id =>
+        isEmpty || daily.questionIds.every(id =>
             !(id in (daily.dailyStatus || {}))
         );
 
-        if (notCarryover && countMismatch && nothingAnsweredYet) {
+        if (isEmpty || (countMismatch && nothingAnsweredYet)) {
 
             daily.date = null;
 
             return ensureDailyChallenge(progress, allQuestions);
+
+        }
+
+        // 存在しない問題IDを除去した結果、設定問題数より少なくなっている場合は不足分を補充する
+        if (daily.questionIds.length < daily.dailyQuestionCount && validIdSet.size > 0) {
+
+            const shortage = daily.dailyQuestionCount - daily.questionIds.length;
+            const excludeSet = new Set(daily.questionIds);
+            const candidates = (allQuestions || []).filter(q => !excludeSet.has(q.id));
+            const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+            const addedIds = shuffled.slice(0, shortage).map(q => q.id);
+
+            daily.questionIds.push(...addedIds);
+            saveProgress(progress);
 
         }
 
@@ -541,32 +594,8 @@ function ensureDailyChallenge(progress, allQuestions) {
     }
 
     daily.date = today;
-
-    // -------------------------------
-    // 前回の未消化分が残っている場合は、それを最優先で今日の課題とする
-    // （新しい問題は生成しない。usedPoolにはすでに記録済みなので触らない）
-    // -------------------------------
-
-    if (carryoverIds.length > 0) {
-
-        daily.questionIds = carryoverIds;
-
-        daily.isCarryover = true;
-
-        recordDailyAppearances(daily);
-
-        saveProgress(progress);
-
-        return progress;
-
-    }
-
-    // -------------------------------
-    // 前回分がすべて終わっている場合のみ、新しい1日分の問題を生成する。
-    // まず「前日までに間違えた問題」の復習を最大5問まで組み込み、
-    // 残りを新しい問題で埋める。間違えた問題が1つもなければ、
-    // 全問が新しい問題になる。
-    // -------------------------------
+    daily.statusDate = today;
+    daily.dailyStatus = {};
 
     if (!daily.usedPool) {
 
@@ -578,11 +607,21 @@ function ensureDailyChallenge(progress, allQuestions) {
 
     const understanding = progress.understanding || {};
 
-    // 復習対象とする問題：
-    // ・4択で実際に間違えた問題（progress.weakQuestions）
-    // ・4択には正解していても、「理解できた」以外（普通・苦手）を
-    //   自己評価で選んだ問題
-    // のいずれかに該当し、かつ、まだ「理解できた」になっていないもの。
+    // -------------------------------
+    // 1. 前回の未消化分（繰り越し）がある場合、最優先で今日の課題に含める
+    // （設定問題数を超える場合は設定問題数分までに制限する）
+    // -------------------------------
+    let selectedCarryover = [];
+    if (carryoverIds.length > 0) {
+        selectedCarryover = carryoverIds.slice(0, totalCount);
+    }
+
+    // -------------------------------
+    // 2. 設定された問題数に満たない場合、「前日までに間違えた問題」の復習を
+    // 最大5問まで組み込む
+    // -------------------------------
+    const neededAfterCarryover = totalCount - selectedCarryover.length;
+
     const selfAssessedNotGood =
     Object.keys(understanding).filter(id =>
 
@@ -599,7 +638,8 @@ function ensureDailyChallenge(progress, allQuestions) {
 
     ])].filter(id =>
 
-        understanding[id] !== "good"
+        understanding[id] !== "good" &&
+        !selectedCarryover.includes(id)
 
     );
 
@@ -607,18 +647,23 @@ function ensureDailyChallenge(progress, allQuestions) {
     [...mistakePool].sort(() => Math.random() - 0.5);
 
     const reviewCount =
-    Math.min(DAILY_REVIEW_MAX, totalCount, shuffledMistakes.length);
+    Math.min(DAILY_REVIEW_MAX, neededAfterCarryover, shuffledMistakes.length);
 
     const reviewIds =
     shuffledMistakes.slice(0, reviewCount);
 
+    // -------------------------------
+    // 3. それでもまだ設定問題数に満たない場合、残りを3分野へ均等に振り分けて新規問題で埋める。
+    // これにより、前日の繰り越し有無にかかわらず常に指定した問題数ちょうどのタスクが生成される。
+    // -------------------------------
     const remainingCount =
-    totalCount - reviewIds.length;
+    neededAfterCarryover - reviewIds.length;
 
     const categoryCounts =
     splitTotalAcrossCategories(remainingCount);
 
-    let newQuestionIds = [...reviewIds];
+    let newQuestionIds = [...selectedCarryover, ...reviewIds];
+    const excludeIds = [...newQuestionIds];
 
     DAILY_CATEGORIES.forEach(category => {
 
@@ -634,7 +679,7 @@ function ensureDailyChallenge(progress, allQuestions) {
             categoryCounts[category],
             daily.usedPool,
             allQuestions,
-            reviewIds
+            excludeIds
         );
 
         if (poolWasReset) {
@@ -648,6 +693,8 @@ function ensureDailyChallenge(progress, allQuestions) {
             daily.usedPool[category].push(q.id);
 
             newQuestionIds.push(q.id);
+
+            excludeIds.push(q.id);
 
         });
 

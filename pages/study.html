@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ja">
 
 <head>
@@ -38,11 +38,17 @@
 
 </div>
 
+<div class="studyMetaRow">
+
+<div id="examTimer" class="examTimer" style="display:none;">⏱ 残り時間 120:00</div>
+
 <p id="scoreText">
 
-0 / 0 正解
+今回の正解: 0 / 0
 
 </p>
+
+</div>
 
 <h2 id="questionNumber">
 
@@ -215,11 +221,16 @@ class="bad">
 
 <button
 id="nextBtn"
-class="primaryButton mt20">
+class="primaryButton mt20"
+disabled>
 
-次の問題 →
+選択肢を選んでください
 
 </button>
+
+<p id="shortcutHint" class="shortcutHint">
+💡 キーボード操作：[1〜4] で選択肢 ア〜エ を回答 ／ [Enter] または [Space] で次の問題へ
+</p>
 
 </div>
 
@@ -234,7 +245,6 @@ class="primaryButton mt20">
 <script src="../data/projectManagement.js"></script>
 <script src="../data/systemDevelopment.js"></script>
 <script src="../data/systemHardware.js"></script>
-<script src="../data/algorithm.js"></script>
 <script src="../data/law.js"></script>
 <script src="../data/serviceManagement.js"></script>
 <script src="../data/aiCloud.js"></script>
