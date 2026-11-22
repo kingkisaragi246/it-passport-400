@@ -38,6 +38,8 @@ function defaultProgress() {
 
             dailyStatus: {},
 
+            solvedIds: [],
+
             history: [],
 
             dailyQuestionCount: 10,
@@ -379,9 +381,9 @@ function splitTotalAcrossCategories(total) {
 
 }
 
-// 指定分野から、まだ出していない問題を優先して指定数選ぶ
-// （すべて出し切っていたら、その分野だけプールをリセットして再度巡回する）
-function pickDailyQuestionsForCategory(category, count, usedPool, allQuestions, excludeIds) {
+// 指定分野から、「理解できた（good）」以外の問題を優先して指定数選ぶ
+// （未学習・普通・苦手の問題のみを対象とし、すべて理解できた場合のみ全体から補充する）
+function pickDailyQuestionsForCategory(category, count, usedPool, allQuestions, excludeIds, understanding) {
 
     if (count <= 0) {
 
@@ -395,28 +397,54 @@ function pickDailyQuestionsForCategory(category, count, usedPool, allQuestions, 
         !(excludeIds || []).includes(q.id)
     );
 
+    const understandingMap = understanding || {};
+
+    // 「理解できた（good）」にした問題は翌日以降の再出題対象から外す
+    const notGoodQuestions =
+    categoryQuestions.filter(q => understandingMap[q.id] !== "good");
+
     const usedIds =
     usedPool[category] || [];
 
-    let candidates =
-    categoryQuestions.filter(q => !usedIds.includes(q.id));
+    const unusedNotGood =
+    notGoodQuestions.filter(q => !usedIds.includes(q.id));
 
     let poolWasReset = false;
+    let picked = [];
 
-    if (candidates.length < count) {
+    if (unusedNotGood.length >= count) {
 
-        // その分野を一巡したので、プールをリセットして再度全体から選び直す
+        const shuffled = [...unusedNotGood].sort(() => Math.random() - 0.5);
+        picked = shuffled.slice(0, count);
+
+    } else if (notGoodQuestions.length >= count) {
+
+        // 未出題の「理解できた以外」が足りなければ、まず未出題をすべて採用し、
+        // 残りを「理解できた以外」全体から補充してプールをリセットする
         poolWasReset = true;
 
-        candidates = categoryQuestions;
+        const firstPart = [...unusedNotGood].sort(() => Math.random() - 0.5);
+        const firstIds = new Set(firstPart.map(q => q.id));
+        const restPool = notGoodQuestions
+            .filter(q => !firstIds.has(q.id))
+            .sort(() => Math.random() - 0.5);
+
+        picked = [...firstPart, ...restPool].slice(0, count);
+
+    } else {
+
+        // この分野の問題をほぼすべて「理解できた」にした場合のみ、やむを得ず全体から補充
+        poolWasReset = true;
+
+        const firstPart = [...notGoodQuestions].sort(() => Math.random() - 0.5);
+        const firstIds = new Set(firstPart.map(q => q.id));
+        const fallbackPool = categoryQuestions
+            .filter(q => !firstIds.has(q.id))
+            .sort(() => Math.random() - 0.5);
+
+        picked = [...firstPart, ...fallbackPool].slice(0, count);
 
     }
-
-    const shuffled =
-    [...candidates].sort(() => Math.random() - 0.5);
-
-    const picked =
-    shuffled.slice(0, count);
 
     return { picked, poolWasReset };
 
@@ -474,6 +502,10 @@ function ensureDailyChallenge(progress, allQuestions) {
             daily.questionIds = daily.questionIds.filter(id => validIdSet.has(id));
         }
 
+        if (Array.isArray(daily.solvedIds)) {
+            daily.solvedIds = daily.solvedIds.filter(id => validIdSet.has(id));
+        }
+
         if (daily.dailyStatus && typeof daily.dailyStatus === "object") {
             Object.keys(daily.dailyStatus).forEach(idKey => {
                 if (!validIdSet.has(Number(idKey))) {
@@ -493,8 +525,13 @@ function ensureDailyChallenge(progress, allQuestions) {
         if (daily.statusDate !== today) {
 
             daily.dailyStatus = {};
+            daily.solvedIds = [];
             daily.statusDate = today;
             saveProgress(progress);
+
+        } else {
+
+            ensureDailySolvedIds(progress);
 
         }
 
@@ -507,7 +544,8 @@ function ensureDailyChallenge(progress, allQuestions) {
 
         const nothingAnsweredYet =
         isEmpty || daily.questionIds.every(id =>
-            !(id in (daily.dailyStatus || {}))
+            !(id in (daily.dailyStatus || {})) &&
+            !(daily.solvedIds || []).includes(id)
         );
 
         if (isEmpty || (countMismatch && nothingAnsweredYet)) {
@@ -523,9 +561,18 @@ function ensureDailyChallenge(progress, allQuestions) {
 
             const shortage = daily.dailyQuestionCount - daily.questionIds.length;
             const excludeSet = new Set(daily.questionIds);
-            const candidates = (allQuestions || []).filter(q => !excludeSet.has(q.id));
-            const shuffled = [...candidates].sort(() => Math.random() - 0.5);
-            const addedIds = shuffled.slice(0, shortage).map(q => q.id);
+            const uMap = progress.understanding || {};
+            const notGoodCandidates = (allQuestions || []).filter(
+                q => !excludeSet.has(q.id) && uMap[q.id] !== "good"
+            );
+            const fallbackCandidates = (allQuestions || []).filter(
+                q => !excludeSet.has(q.id) && uMap[q.id] === "good"
+            );
+            const candidates = [
+                ...notGoodCandidates.sort(() => Math.random() - 0.5),
+                ...fallbackCandidates.sort(() => Math.random() - 0.5)
+            ];
+            const addedIds = candidates.slice(0, shortage).map(q => q.id);
 
             daily.questionIds.push(...addedIds);
             saveProgress(progress);
@@ -549,14 +596,13 @@ function ensureDailyChallenge(progress, allQuestions) {
 
     if (daily.date && daily.questionIds.length > 0) {
 
+        ensureDailySolvedIds(progress);
+        const solvedSet = new Set(daily.solvedIds || []);
+
         // 「その日のタスクをクリアした（カレンダーに◎がつく）」かどうかは、
-        // 全問が明確に「理解できた」になっているかで厳格に判定する。
-        // 「普通」「苦手」を選んだ問題が残っていれば、回答済みであっても
-        // クリア扱いにはしない（△として記録される）。
+        // その日に全問1度でも正解したか（solvedIdsに含まれるか）で判定する。
         const cleared =
-        daily.questionIds.every(id =>
-            dailyStatus[id] === "good"
-        );
+        daily.questionIds.every(id => solvedSet.has(id));
 
         const dayOfWeek =
         new Date(daily.date + "T00:00:00").getDay();
@@ -581,14 +627,12 @@ function ensureDailyChallenge(progress, allQuestions) {
 
         }
 
-        // 一方、「翌日に持ち越すかどうか（繰り越し）」は別の基準で判定する。
-        // その日のうちに一度でも回答していれば、理解度が「理解できた」でなくても
-        // その日の分としては完了扱いとし、繰り越さない
-        // （「普通」「苦手」の問題は、繰り越しではなく、翌日以降の
-        // 「間違えた問題の復習」対象として新しい日の課題に組み込まれる）。
+        // 前回分のうち、その日に1度も回答しておらず、かつ「理解できた（good）」になっていない未着手問題だけを繰り越す
+        // （間違えた問題や「普通」にした問題は、繰り越しではなく翌日以降の復習枠から出題される）
+        const uMapPrev = progress.understanding || {};
         carryoverIds =
         daily.questionIds.filter(id =>
-            !(id in dailyStatus)
+            !(id in dailyStatus) && !solvedSet.has(id) && uMapPrev[id] !== "good"
         );
 
     }
@@ -596,6 +640,7 @@ function ensureDailyChallenge(progress, allQuestions) {
     daily.date = today;
     daily.statusDate = today;
     daily.dailyStatus = {};
+    daily.solvedIds = [];
 
     if (!daily.usedPool) {
 
@@ -608,7 +653,7 @@ function ensureDailyChallenge(progress, allQuestions) {
     const understanding = progress.understanding || {};
 
     // -------------------------------
-    // 1. 前回の未消化分（繰り越し）がある場合、最優先で今日の課題に含める
+    // 1. 前回の未消化分（繰り越し：正解できなかった問題）がある場合、最優先で今日の課題に含める
     // （設定問題数を超える場合は設定問題数分までに制限する）
     // -------------------------------
     let selectedCarryover = [];
@@ -617,8 +662,8 @@ function ensureDailyChallenge(progress, allQuestions) {
     }
 
     // -------------------------------
-    // 2. 設定された問題数に満たない場合、「前日までに間違えた問題」の復習を
-    // 最大5問まで組み込む
+    // 2. 設定された問題数に満たない場合、「普通」または「苦手」と評価された問題の復習を
+    // 最大5問まで組み込む（これにより、正解したけど「普通」にした問題は他の日にもう一度出題される）
     // -------------------------------
     const neededAfterCarryover = totalCount - selectedCarryover.length;
 
@@ -639,7 +684,8 @@ function ensureDailyChallenge(progress, allQuestions) {
     ])].filter(id =>
 
         understanding[id] !== "good" &&
-        !selectedCarryover.includes(id)
+        !selectedCarryover.includes(id) &&
+        validIdSet.has(id)
 
     );
 
@@ -679,7 +725,8 @@ function ensureDailyChallenge(progress, allQuestions) {
             categoryCounts[category],
             daily.usedPool,
             allQuestions,
-            excludeIds
+            excludeIds,
+            understanding
         );
 
         if (poolWasReset) {
@@ -781,8 +828,48 @@ function setDailyQuestionCount(progress, count) {
 
 }
 
-// 今日の問題のうち、まだ「理解できた」になっていない問題のID一覧
-// （他の学習モードでの理解度とは独立した、毎日の学習専用の記録を参照する）
+// 本日1度でも正解した問題IDリスト（solvedIds）を安全に初期化・同期する
+function ensureDailySolvedIds(progress) {
+
+    const daily = progress && progress.dailyChallenge;
+
+    if (!daily) {
+
+        return [];
+
+    }
+
+    if (!Array.isArray(daily.solvedIds)) {
+
+        const dailyStatus = daily.dailyStatus || {};
+        daily.solvedIds = (daily.questionIds || []).filter(id => {
+            const st = dailyStatus[id];
+            return st === "good" || st === "normal";
+        });
+
+    }
+
+    return daily.solvedIds;
+
+}
+
+// その日に1度でも4択で正解した時点でタスク完了済みとして記録する
+function markDailyQuestionSolved(progress, questionId) {
+
+    const solvedIds = ensureDailySolvedIds(progress);
+
+    if (!solvedIds.includes(questionId)) {
+
+        solvedIds.push(questionId);
+
+    }
+
+    return solvedIds;
+
+}
+
+// 今日の問題のうち、その日にまだ1度も正解していない問題のID一覧
+// （その日に1度でも正解すれば、評価が普通や苦手であっても本日のタスクとしては完了扱いとなる）
 function getDailyRemainingIds(progress) {
 
     const daily = progress.dailyChallenge;
@@ -793,30 +880,49 @@ function getDailyRemainingIds(progress) {
 
     }
 
-    const dailyStatus = daily.dailyStatus || {};
+    const solvedSet = new Set(ensureDailySolvedIds(progress));
 
-    // その日のうちにまだ1度も回答していない問題だけを「残り」とする。
-    // 「理解できた」以外（普通・苦手）を選んだ問題も、その日の分としては
-    // 完了扱いになる（その代わり、翌日以降の復習対象には含まれる）。
-    return daily.questionIds.filter(id =>
-
-        !(id in dailyStatus)
-
-    );
+    return daily.questionIds.filter(id => !solvedSet.has(id));
 
 }
 
-// 今日の分がすべて「理解できた」になっているか
-function isDailyComplete(progress) {
+// 本日のタスク完了済み（1度以上正解）の問題数
+function getDailySolvedCount(progress) {
 
-    return getDailyRemainingIds(progress).length === 0;
+    const daily = progress.dailyChallenge;
+
+    if (!daily || !daily.questionIds) {
+
+        return 0;
+
+    }
+
+    const solvedSet = new Set(ensureDailySolvedIds(progress));
+
+    return daily.questionIds.filter(id => solvedSet.has(id)).length;
 
 }
 
-// 今日の分が、カレンダー上で「クリア（◎）」と表示すべき状態かどうか。
-// isDailyComplete（その日のセッションを一通り終えたか）とは別の、
-// より厳格な基準：全問が明確に「理解できた」になっている必要がある。
-function isDailyCleared(progress) {
+// 本日の学習で、すでに1問以上回答したか（まだ一切手をつけていないかの判定）
+function hasDailyAttempted(progress) {
+
+    const daily = progress.dailyChallenge;
+
+    if (!daily) {
+
+        return false;
+
+    }
+
+    const solved = ensureDailySolvedIds(progress);
+    const statusKeys = Object.keys(daily.dailyStatus || {});
+
+    return solved.length > 0 || statusKeys.length > 0;
+
+}
+
+// 本日の1周目（すべての問題への最低1回の回答）が終わっているか
+function hasDailyFinishedFirstRound(progress) {
 
     const daily = progress.dailyChallenge;
 
@@ -827,12 +933,36 @@ function isDailyCleared(progress) {
     }
 
     const dailyStatus = daily.dailyStatus || {};
+    const solvedSet = new Set(ensureDailySolvedIds(progress));
 
     return daily.questionIds.every(id =>
-
-        dailyStatus[id] === "good"
-
+        (id in dailyStatus) || solvedSet.has(id)
     );
+
+}
+
+// 今日の分がすべてタスク完了（全問1度以上正解）になっているか
+function isDailyComplete(progress) {
+
+    return getDailyRemainingIds(progress).length === 0;
+
+}
+
+// 今日の分が、カレンダー上で「クリア（◎）」と表示すべき状態かどうか。
+// 本日の全問が1度以上正解（タスク完了）していれば「◎」。
+function isDailyCleared(progress) {
+
+    const daily = progress.dailyChallenge;
+
+    if (!daily || !daily.questionIds || daily.questionIds.length === 0) {
+
+        return false;
+
+    }
+
+    const solvedSet = new Set(ensureDailySolvedIds(progress));
+
+    return daily.questionIds.every(id => solvedSet.has(id));
 
 }
 
@@ -905,7 +1035,9 @@ function getMonthCalendarData(progress, year, month) {
 
             count: daily.questionIds.length,
 
-            cleared: isDailyCleared(progress)
+            cleared: isDailyCleared(progress),
+
+            attempted: hasDailyAttempted(progress)
 
         };
 
@@ -947,6 +1079,8 @@ function getMonthCalendarData(progress, year, month) {
             count: entry ? entry.count : 0,
 
             cleared: entry ? entry.cleared : false,
+
+            attempted: entry ? (entry.attempted !== undefined ? entry.attempted : true) : false,
 
             hasData: !!entry,
 

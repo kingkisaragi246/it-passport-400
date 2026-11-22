@@ -9,8 +9,8 @@
 
     <title>ITパスポート400 | 学習</title>
 
-    <link rel="stylesheet" href="../css/style.css">
-    <link rel="stylesheet" href="../css/study.css">
+    <link rel="stylesheet" href="../css/style.css?v=20261123">
+    <link rel="stylesheet" href="../css/study.css?v=20261123">
 
 </head>
 
@@ -30,7 +30,7 @@
 
 <section class="status">
 
-<div class="card fadeIn">
+<div class="card fadeIn" id="questionCard">
 
 <div class="progress">
 
@@ -93,9 +93,17 @@ style="display:none;">
 
 </h3>
 
-<p id="correctArea">
+<p id="correctArea" class="correctMainText">
 
 </p>
+
+<div id="beginnerArea">
+
+</div>
+
+<div id="rememberArea">
+
+</div>
 
 <div id="deepDiveArea">
 
@@ -104,14 +112,14 @@ style="display:none;">
 </section>
 
 <!-- ===================== -->
-<!-- 選択肢解説 -->
+<!-- 各選択肢の詳しい解説 -->
 <!-- ===================== -->
 
 <section class="explanationCard">
 
 <h3>
 
-📖 各選択肢の解説
+📖 各選択肢の詳しい解説
 
 </h3>
 
@@ -122,56 +130,20 @@ style="display:none;">
 </section>
 
 <!-- ===================== -->
-<!-- 試験ポイント -->
-<!-- ===================== -->
-
-<section class="explanationCard">
-
-<h3>
-
-🎯 試験で狙われるポイント
-
-</h3>
-
-<ul id="examArea">
-
-</ul>
-
-</section>
-
-<!-- ===================== -->
 <!-- よくある勘違い -->
 <!-- ===================== -->
 
-<section class="explanationCard warning">
+<section class="explanationCard warning" id="mistakeSection">
 
 <h3>
 
-⚠ よくある勘違い
+⚠ よくある勘違い・間違いやすいポイント
 
 </h3>
 
 <p id="mistakeArea">
 
 </p>
-
-</section>
-
-<!-- ===================== -->
-<!-- 類題 -->
-<!-- ===================== -->
-
-<section class="explanationCard">
-
-<h3>
-
-📝 類題
-
-</h3>
-
-<ul id="similarArea">
-
-</ul>
 
 </section>
 
@@ -234,34 +206,68 @@ disabled>
 
 </div>
 
+<!-- ===================== -->
+<!-- デイリー周回終了サマリー -->
+<!-- ===================== -->
+<div class="card fadeIn dailyRoundSummary" id="dailyRoundSummary" style="display:none;">
+
+<div class="dailySummaryBadge" id="dailySummaryBadge">周回完了</div>
+
+<h2 id="dailySummaryTitle" class="dailySummaryTitle">1周目が終了しました</h2>
+
+<div class="dailySummaryCountRow">
+<span>本日のタスク完了</span>
+<strong id="dailySummaryCount">0 / 10 問</strong>
+</div>
+
+<div class="progress">
+<div id="dailySummaryProgressBar"></div>
+</div>
+
+<p id="dailySummaryDesc" class="dailySummaryDesc"></p>
+
+<div class="dailySummaryActions">
+
+<button id="dailyRetryBtn" class="primaryButton mt20">
+🔄 もう一度解く
+</button>
+
+<button id="dailyHomeBtn" class="dailyHomeButton">
+🏠 ホーム画面へ戻る
+</button>
+
+</div>
+
+</div>
+
 </section>
 
 </main>
 
-<script src="../data/security.js"></script>
-<script src="../data/network.js"></script>
-<script src="../data/database.js"></script>
-<script src="../data/strategy.js"></script>
-<script src="../data/projectManagement.js"></script>
-<script src="../data/systemDevelopment.js"></script>
-<script src="../data/systemHardware.js"></script>
-<script src="../data/law.js"></script>
-<script src="../data/serviceManagement.js"></script>
-<script src="../data/aiCloud.js"></script>
-<script src="../data/review.js"></script>
-<script src="../data/calculation.js"></script>
-<script src="../data/latestTrend.js"></script>
-<script src="../data/businessDesign.js"></script>
-<script src="../js/questions.js"></script>
-<script src="../js/storage.js"></script>
+<script src="../data/security.js?v=20261123"></script>
+<script src="../data/network.js?v=20261123"></script>
+<script src="../data/database.js?v=20261123"></script>
+<script src="../data/strategy.js?v=20261123"></script>
+<script src="../data/projectManagement.js?v=20261123"></script>
+<script src="../data/systemDevelopment.js?v=20261123"></script>
+<script src="../data/systemHardware.js?v=20261123"></script>
+<script src="../data/law.js?v=20261123"></script>
+<script src="../data/serviceManagement.js?v=20261123"></script>
+<script src="../data/aiCloud.js?v=20261123"></script>
+<script src="../data/review.js?v=20261123"></script>
+<script src="../data/calculation.js?v=20261123"></script>
+<script src="../data/latestTrend.js?v=20261123"></script>
+<script src="../data/businessDesign.js?v=20261123"></script>
+<script src="../js/questions.js?v=20261123"></script>
+<script src="../js/storage.js?v=20261123"></script>
 
 <!-- クラウド同期（複数端末で共有する場合に使用） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="../js/firebaseConfig.js"></script>
-<script src="../js/sync.js"></script>
+<script src="../js/firebaseConfig.js?v=20261123"></script>
+<script src="../js/sync.js?v=20261123"></script>
 
-<script src="../js/study.js"></script>
+<script src="../js/study.js?v=20261123"></script>
 
 </body>
 

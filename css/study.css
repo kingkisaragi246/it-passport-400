@@ -302,19 +302,121 @@
 
 }
 
+.correctMainText{
+
+    font-size:17px;
+
+    line-height:1.85;
+
+    color:#222;
+
+    margin-bottom:14px;
+
+    white-space:pre-line;
+
+}
+
 /* ==========================
-   Deep Dive (もっと詳しく、正解の理由カード内に統合表示)
+   Beginner & Remember & DeepDive Boxes
 ========================== */
 
-#deepDiveArea{
+.beginnerBox{
+
+    background:#f0f9ff;
+
+    border:1px solid #bae6fd;
+
+    border-radius:10px;
+
+    padding:14px 16px;
 
     margin-top:12px;
 
 }
 
-.deepDiveBlock{
+.beginnerBox h4{
+
+    color:#0284c7;
+
+    font-size:15px;
+
+    margin-bottom:6px;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:6px;
+
+}
+
+.beginnerBox p{
+
+    font-size:15px;
+
+    line-height:1.75;
+
+    color:#334155;
+
+    margin:0;
+
+}
+
+.rememberBox{
+
+    background:#fdf4ff;
+
+    border:1px solid #f0abfc;
+
+    border-radius:10px;
 
     padding:14px 16px;
+
+    margin-top:12px;
+
+}
+
+.rememberBox h4{
+
+    color:#a21caf;
+
+    font-size:15px;
+
+    margin-bottom:6px;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:6px;
+
+}
+
+.rememberBox p{
+
+    font-size:15px;
+
+    line-height:1.75;
+
+    color:#4a044e;
+
+    font-weight:500;
+
+    margin:0;
+
+}
+
+/* Deep Dive */
+
+#deepDiveArea{
+
+    margin-top:14px;
+
+}
+
+.deepDiveBlock{
+
+    padding:16px 18px;
 
     margin-bottom:14px;
 
@@ -323,6 +425,8 @@
     background:#ffffff;
 
     border:1px solid #cfeaf7;
+
+    box-shadow:0 2px 6px rgba(0,0,0,.03);
 
 }
 
@@ -338,15 +442,19 @@
 
     color:#0277bd;
 
-    font-size:15px;
+    font-size:16px;
 
 }
 
 .deepDiveBlock p{
 
+    font-size:15px;
+
     line-height:1.8;
 
     margin-bottom:8px;
+
+    color:#333;
 
     white-space:pre-line;
 
@@ -362,25 +470,189 @@
 
     margin-bottom:6px;
 
-    line-height:1.6;
+    line-height:1.65;
+
+    font-size:14.5px;
+
+    color:#444;
+
+}
+
+/* Related Terms */
+
+.relatedTermsWrap{
+
+    display:flex;
+
+    flex-wrap:wrap;
+
+    align-items:center;
+
+    gap:8px;
+
+    margin-top:14px;
+
+    padding-top:12px;
+
+    border-top:1px dashed #dbeafe;
+
+}
+
+.relatedLabel{
+
+    font-size:13px;
+
+    color:#64748b;
+
+    font-weight:bold;
+
+}
+
+.relatedTag{
+
+    background:#e0f2fe;
+
+    color:#0369a1;
+
+    font-size:12px;
+
+    font-weight:600;
+
+    padding:3px 10px;
+
+    border-radius:999px;
 
 }
 
 /* ==========================
-   Choice Explanation
+   Choice Explanation (Detailed)
 ========================== */
 
 .choiceExplanation{
 
-    padding:12px;
+    padding:16px 18px;
 
-    margin-bottom:10px;
+    margin-bottom:14px;
 
-    border-radius:10px;
+    border-radius:12px;
 
     background:white;
 
-    border:1px solid #ddd;
+    border:1px solid #e2e8f0;
+
+    border-left:5px solid #94a3b8;
+
+    transition:.2s;
+
+}
+
+.choiceExplanation.isCorrectChoice{
+
+    border-left-color:#22c55e;
+
+    background:#f0fdf4;
+
+    border-color:#bbf7d0;
+
+}
+
+.choiceExplanation.isWrongChoice{
+
+    border-left-color:#ef4444;
+
+    background:#fff;
+
+    border-color:#fecaca;
+
+}
+
+.choiceExpHeader{
+
+    display:flex;
+
+    align-items:flex-start;
+
+    gap:10px;
+
+    margin-bottom:8px;
+
+}
+
+.choiceExpBadge{
+
+    display:inline-block;
+
+    font-size:12px;
+
+    font-weight:bold;
+
+    padding:2px 8px;
+
+    border-radius:4px;
+
+    white-space:nowrap;
+
+    flex-shrink:0;
+
+}
+
+.badgeCorrect{
+
+    background:#dcfce7;
+
+    color:#15803d;
+
+    border:1px solid #86efac;
+
+}
+
+.badgeWrong{
+
+    background:#fee2e2;
+
+    color:#b91c1c;
+
+    border:1px solid #fca5a5;
+
+}
+
+.choiceExpText{
+
+    font-size:15px;
+
+    font-weight:bold;
+
+    color:#1e293b;
+
+    line-height:1.5;
+
+}
+
+.choiceExpDetail{
+
+    font-size:15px;
+
+    line-height:1.75;
+
+    color:#334155;
+
+    padding-left:4px;
+
+}
+
+/* ==========================
+   Mistake Section
+========================== */
+
+#mistakeArea{
+
+    font-size:15.5px;
+
+    line-height:1.8;
+
+    color:#7c2d12;
+
+    white-space:pre-line;
 
 }
 
@@ -634,5 +906,157 @@
         display:none;
 
     }
+
+}
+
+/* ==========================
+   Daily Round Summary
+========================== */
+
+.dailyRoundSummary{
+
+    text-align:center;
+
+    padding:40px 30px;
+
+}
+
+.dailySummaryBadge{
+
+    display:inline-block;
+
+    background:#e3f2fd;
+
+    color:#1565c0;
+
+    font-weight:bold;
+
+    font-size:13px;
+
+    padding:6px 14px;
+
+    border-radius:999px;
+
+    margin-bottom:16px;
+
+}
+
+.dailySummaryBadge.cleared{
+
+    background:#e8f5e9;
+
+    color:#2e7d32;
+
+}
+
+.dailySummaryTitle{
+
+    font-size:24px;
+
+    margin-bottom:24px;
+
+    color:#1e293b;
+
+}
+
+.dailySummaryCountRow{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:10px;
+
+    font-size:16px;
+
+    color:#475569;
+
+}
+
+.dailySummaryCountRow strong{
+
+    font-size:20px;
+
+    color:#1565c0;
+
+}
+
+#dailySummaryProgressBar{
+
+    height:100%;
+
+    width:0%;
+
+    background:linear-gradient(90deg, #1976d2, #42a5f5);
+
+    border-radius:10px;
+
+    transition:width .4s ease;
+
+}
+
+#dailySummaryProgressBar.cleared{
+
+    background:linear-gradient(90deg, #2e7d32, #66bb6a);
+
+}
+
+.dailySummaryDesc{
+
+    margin-top:20px;
+
+    font-size:15px;
+
+    line-height:1.8;
+
+    color:#475569;
+
+}
+
+.dailySummaryActions{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:12px;
+
+    margin-top:26px;
+
+}
+
+.dailySummaryActions button{
+
+    width:100%;
+
+}
+
+.dailyHomeButton{
+
+    background:#f1f5f9;
+
+    color:#334155;
+
+    border:1px solid #cbd5e1;
+
+    padding:14px 20px;
+
+    border-radius:12px;
+
+    font-size:16px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    transition:.2s;
+
+}
+
+.dailyHomeButton:hover{
+
+    background:#e2e8f0;
 
 }

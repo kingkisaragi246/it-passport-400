@@ -784,21 +784,60 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
         }
 
+        const attempted =
+        typeof hasDailyAttempted === "function"
+            ? hasDailyAttempted(progress)
+            : (doneCount > 0);
+
+        const finishedFirstRound =
+        typeof hasDailyFinishedFirstRound === "function"
+            ? hasDailyFinishedFirstRound(progress)
+            : false;
+
         if (descEl) {
 
-            descEl.textContent =
-            remaining.length === 0
-                ? "🎉 本日の学習は完了しました！お疲れさまでした。"
-                : `3分野合計${daily.dailyQuestionCount || total || 10}問すべて「理解できた」を目指しましょう。前日に終わらなかった分がある場合は、それを優先して出題します。`;
+            if (remaining.length === 0) {
+
+                descEl.textContent = "🎉 本日のタスクはすべて完了しました！お疲れさまでした。";
+
+            } else if (finishedFirstRound) {
+
+                descEl.textContent =
+                `本日のタスク完了：${doneCount} / ${total} 問。間違えた ${remaining.length} 問はタスク完了に含まれていません。「もう一度解く」で間違えた ${remaining.length} 問だけが出題されます。`;
+
+            } else if (attempted) {
+
+                descEl.textContent =
+                `本日のタスク完了：${doneCount} / ${total} 問（未正解の問題が残り ${remaining.length} 問あります）。`;
+
+            } else {
+
+                descEl.textContent =
+                `3分野合計${daily.dailyQuestionCount || total || 10}問、その日に1度でも正解すればその問題はタスク完了となります。`;
+
+            }
 
         }
 
         if (btnEl) {
 
-            btnEl.textContent =
-            remaining.length === 0
-                ? "🔄 今日の課題をもう一度解く"
-                : (doneCount === 0 ? "今日の学習を始める" : "今日の学習を続ける");
+            if (remaining.length === 0) {
+
+                btnEl.textContent = "🔄 今日の課題を最初からもう一度解く";
+
+            } else if (finishedFirstRound) {
+
+                btnEl.textContent = `🔄 もう一度解く（間違えた ${remaining.length} 問）`;
+
+            } else if (attempted) {
+
+                btnEl.textContent = `今日の学習を続ける（残り ${remaining.length} 問）`;
+
+            } else {
+
+                btnEl.textContent = "今日の学習を始める";
+
+            }
 
             btnEl.disabled = false;
 
@@ -807,6 +846,7 @@ if (dailyChallengeCard && progress.dailyChallenge) {
                 if (remaining.length === 0) {
 
                     daily.dailyStatus = {};
+                    daily.solvedIds = [];
                     saveProgress(progress);
 
                 }
@@ -925,6 +965,20 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
                         markClass = "calendarCellCleared";
                         mark = "◎";
+
+                    } else if (cell.isToday) {
+
+                        if (cell.attempted) {
+
+                            markClass = "calendarCellInProgress";
+                            mark = "✏️";
+
+                        } else {
+
+                            markClass = "calendarCellNoData";
+                            mark = "";
+
+                        }
 
                     } else {
 

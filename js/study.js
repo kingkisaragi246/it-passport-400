@@ -284,21 +284,8 @@ switch(studyMode){
 
         ensureDailyChallenge(progress, questions);
 
-        let remainingDailyIds =
+        const remainingDailyIds =
         getDailyRemainingIds(progress);
-
-        // 万が一すべての問題が回答済みステータスになっていた場合でも、
-        // 学習画面を開いたときは本日の問題セットを最初から解けるようにリセットする
-        if (remainingDailyIds.length === 0 &&
-            progress.dailyChallenge &&
-            Array.isArray(progress.dailyChallenge.questionIds) &&
-            progress.dailyChallenge.questionIds.length > 0) {
-
-            progress.dailyChallenge.dailyStatus = {};
-            saveProgress(progress);
-            remainingDailyIds = [...progress.dailyChallenge.questionIds];
-
-        }
 
         studyQuestions = questions.filter(q =>
 
@@ -357,7 +344,7 @@ if(studyQuestions.length===0){
 
     if (studyMode === "daily") {
 
-        alert("🎉 本日の学習はすべて「理解できた」になりました！お疲れさまでした。");
+        alert("🎉 本日のタスクはすべて完了（全問正解）しています！お疲れさまでした。");
 
     } else {
 
@@ -425,6 +412,7 @@ let sessionCorrect = 0;
 let sessionAnswered = 0;
 
 let isCurrentQuestionAnswered = false;
+let currentQuestionAnswerCorrect = false;
 
 // ===============================
 // Elements
@@ -454,20 +442,23 @@ document.getElementById("resultTitle");
 const correctArea =
 document.getElementById("correctArea");
 
-const choiceArea =
-document.getElementById("choiceArea");
+const beginnerArea =
+document.getElementById("beginnerArea");
 
-const examArea =
-document.getElementById("examArea");
-
-const mistakeArea =
-document.getElementById("mistakeArea");
-
-const similarArea =
-document.getElementById("similarArea");
+const rememberArea =
+document.getElementById("rememberArea");
 
 const deepDiveArea =
 document.getElementById("deepDiveArea");
+
+const choiceArea =
+document.getElementById("choiceArea");
+
+const mistakeSection =
+document.getElementById("mistakeSection");
+
+const mistakeArea =
+document.getElementById("mistakeArea");
 
 const understandGood =
 document.getElementById("understandGood");
@@ -483,6 +474,33 @@ document.getElementById("scoreText");
 
 const progressBar =
 document.getElementById("progressBar");
+
+const questionCard =
+document.getElementById("questionCard");
+
+const dailyRoundSummary =
+document.getElementById("dailyRoundSummary");
+
+const dailySummaryBadge =
+document.getElementById("dailySummaryBadge");
+
+const dailySummaryTitle =
+document.getElementById("dailySummaryTitle");
+
+const dailySummaryCount =
+document.getElementById("dailySummaryCount");
+
+const dailySummaryProgressBar =
+document.getElementById("dailySummaryProgressBar");
+
+const dailySummaryDesc =
+document.getElementById("dailySummaryDesc");
+
+const dailyRetryBtn =
+document.getElementById("dailyRetryBtn");
+
+const dailyHomeBtn =
+document.getElementById("dailyHomeBtn");
 
 // ===============================
 // Initialize
@@ -546,6 +564,50 @@ if(current >= studyQuestions.length){
 
 showQuestion();
 
+function updateDailyHeaderProgress() {
+
+    if (studyMode === "daily" && progress.dailyChallenge && progress.dailyChallenge.questionIds) {
+
+        const dailyTotal = progress.dailyChallenge.questionIds.length;
+        const solvedCount = typeof getDailySolvedCount === "function" ? getDailySolvedCount(progress) : 0;
+
+        number.textContent =
+        `問題 ${current + 1} / ${studyQuestions.length} （タスク完了: ${solvedCount} / ${dailyTotal}問）`;
+
+        progressBar.style.width =
+        dailyTotal === 0 ? "0%" : `${solvedCount / dailyTotal * 100}%`;
+
+    }
+
+}
+
+function updateDailyNextButtonText() {
+
+    if (studyMode !== "daily" || !nextBtn) return;
+
+    const isLast = (current + 1) >= studyQuestions.length;
+
+    if (!isLast) {
+
+        nextBtn.textContent = "次の問題 →";
+        return;
+
+    }
+
+    const stillRemaining = typeof getDailyRemainingIds === "function" ? getDailyRemainingIds(progress) : [];
+
+    if (stillRemaining.length > 0) {
+
+        nextBtn.textContent = "結果を見る（残り " + stillRemaining.length + " 問）→";
+
+    } else {
+
+        nextBtn.textContent = "🎉 本日の学習を完了する →";
+
+    }
+
+}
+
 // ===============================
 // Show Question
 // ===============================
@@ -563,25 +625,7 @@ function showQuestion(){
     // デイリーモードでは設定された全体問題数に対する進捗を表示する
     if (studyMode === "daily" && progress.dailyChallenge && progress.dailyChallenge.questionIds) {
 
-        const dailyTotal = progress.dailyChallenge.questionIds.length;
-        const remainingCount = studyQuestions.length;
-        const dailyDone = Math.max(0, dailyTotal - remainingCount);
-        const questionNum = dailyDone + current + 1;
-
-        if (dailyTotal > remainingCount) {
-
-            number.textContent =
-            `問題 ${questionNum} / ${dailyTotal} （残り ${remainingCount - current} 問）`;
-
-        } else {
-
-            number.textContent =
-            `問題 ${questionNum} / ${dailyTotal}`;
-
-        }
-
-        progressBar.style.width =
-        `${(dailyDone + current) / dailyTotal * 100}%`;
+        updateDailyHeaderProgress();
 
     } else {
 
@@ -694,6 +738,7 @@ function showQuestion(){
     });
 
     isCurrentQuestionAnswered = false;
+    currentQuestionAnswerCorrect = false;
 
     if (nextBtn) {
 
@@ -765,7 +810,8 @@ function answer(index){
     result.style.display = "block";
 
     const correctLabel = CHOICE_LABELS[q.answer] || "";
-    const isCorrect = index === q.answer;
+    const isCorrect = (index === q.answer);
+    currentQuestionAnswerCorrect = isCorrect;
 
     sessionAnswered++;
     totalAnswered++;
@@ -809,24 +855,25 @@ function answer(index){
 
         }
 
-        if (!(q.id in progress.dailyChallenge.dailyStatus)) {
+        progress.dailyChallenge.dailyStatus[q.id] = autoLevel;
 
-            progress.dailyChallenge.dailyStatus[q.id] = autoLevel;
+        // その日に1度でも4択で正解した時点で、その問題は本日のタスク完了とする
+        if (isCorrect && typeof markDailyQuestionSolved === "function") {
+
+            markDailyQuestionSolved(progress, q.id);
 
         }
 
-    }
-
-    if (!progress.understanding[q.id] || !isCorrect) {
-
-        progress.understanding[q.id] = autoLevel;
+        updateDailyHeaderProgress();
 
     }
 
-    const currentLevelToShow =
-    studyMode === "daily"
-        ? progress.dailyChallenge.dailyStatus[q.id]
-        : progress.understanding[q.id];
+    // 画面上の選択状態と内部の理解度（understanding）を常に一致させる。
+    // 正解時は「理解できた（good）」が初期選択され、ユーザーが「普通」「苦手」を押せば即座に上書きされる。
+    // （本日のタスク完了は solvedIds で独立管理されるため、正解後に「普通」「苦手」を押しても当日完了は維持され、別日に再出題される）
+    progress.understanding[q.id] = autoLevel;
+
+    const currentLevelToShow = progress.understanding[q.id];
 
     [understandGood, understandNormal, understandBad].forEach(btn => {
         if (btn) btn.classList.remove("selected");
@@ -846,149 +893,181 @@ function answer(index){
 
         const isLast = (current + 1) >= studyQuestions.length;
 
-        if (isLast) {
+        if (isExamMode) {
 
-            nextBtn.textContent = isExamMode ? "採点結果を見る →" : "学習を完了する →";
+            nextBtn.textContent = isLast ? "採点結果を見る →" : "次の問題 →";
+
+        } else if (studyMode === "daily") {
+
+            updateDailyNextButtonText();
 
         } else {
 
-            nextBtn.textContent = "次の問題 →";
+            nextBtn.textContent = isLast ? "学習を完了する →" : "次の問題 →";
 
         }
 
     }
 
     // ===============================
-    // 解説表示
+    // 解説表示（詳細化・試験ポイントと類題は削除）
     // ===============================
 
     if(typeof q.explanation === "string"){
 
-        // 旧データ形式対応
         correctArea.textContent = q.explanation;
-
+        if (beginnerArea) beginnerArea.innerHTML = "";
+        if (rememberArea) rememberArea.innerHTML = "";
+        if (deepDiveArea) deepDiveArea.innerHTML = "";
         choiceArea.innerHTML = "";
-        examArea.innerHTML = "";
-        mistakeArea.innerHTML = "";
-        similarArea.innerHTML = "";
-        deepDiveArea.innerHTML = "";
+        mistakeArea.textContent = "";
 
     }else{
 
-        // 正解の理由
-        correctArea.textContent =
-        q.explanation.correct;
+        // 1. 正解の理由
+        correctArea.textContent = q.explanation.correct || "";
 
-        // もっと詳しく（周辺知識・任意項目。正解の理由に続けて表示）
-        deepDiveArea.innerHTML = "";
+        // 初心者向けイメージ解説（beginner）
+        if (beginnerArea) {
 
-        if (q.explanation.deepDive) {
+            beginnerArea.innerHTML = "";
 
-            q.explanation.deepDive.forEach(block=>{
+            if (q.explanation.beginner) {
 
-                const wrapper =
-                document.createElement("div");
+                const box = document.createElement("div");
+                box.className = "beginnerBox";
+                box.innerHTML = `<h4>💡 イメージでつかむ</h4><p>${q.explanation.beginner}</p>`;
+                beginnerArea.appendChild(box);
 
-                wrapper.className = "deepDiveBlock";
-
-                if (block.heading) {
-
-                    const h4 =
-                    document.createElement("h4");
-
-                    h4.textContent = block.heading;
-
-                    wrapper.appendChild(h4);
-
-                }
-
-                if (block.text) {
-
-                    const p =
-                    document.createElement("p");
-
-                    p.textContent = block.text;
-
-                    wrapper.appendChild(p);
-
-                }
-
-                if (Array.isArray(block.list)) {
-
-                    const ul =
-                    document.createElement("ul");
-
-                    block.list.forEach(item=>{
-
-                        const li =
-                        document.createElement("li");
-
-                        li.textContent = item;
-
-                        ul.appendChild(li);
-
-                    });
-
-                    wrapper.appendChild(ul);
-
-                }
-
-                deepDiveArea.appendChild(wrapper);
-
-            });
+            }
 
         }
 
-        // 各選択肢の解説
+        // 覚え方のポイント（remember）
+        if (rememberArea) {
+
+            rememberArea.innerHTML = "";
+
+            if (q.explanation.remember) {
+
+                const box = document.createElement("div");
+                box.className = "rememberBox";
+                box.innerHTML = `<h4>🔑 覚えるポイント</h4><p>${q.explanation.remember}</p>`;
+                rememberArea.appendChild(box);
+
+            }
+
+        }
+
+        // もっと詳しく（周辺知識・詳細解説 deepDive & related）
+        if (deepDiveArea) {
+
+            deepDiveArea.innerHTML = "";
+
+            if (Array.isArray(q.explanation.deepDive)) {
+
+                q.explanation.deepDive.forEach(block => {
+
+                    const wrapper = document.createElement("div");
+                    wrapper.className = "deepDiveBlock";
+
+                    if (block.heading) {
+
+                        const h4 = document.createElement("h4");
+                        h4.textContent = `📚 ${block.heading}`;
+                        wrapper.appendChild(h4);
+
+                    }
+
+                    if (block.text) {
+
+                        const p = document.createElement("p");
+                        p.textContent = block.text;
+                        wrapper.appendChild(p);
+
+                    }
+
+                    if (Array.isArray(block.list)) {
+
+                        const ul = document.createElement("ul");
+                        block.list.forEach(item => {
+                            const li = document.createElement("li");
+                            li.textContent = item;
+                            ul.appendChild(li);
+                        });
+                        wrapper.appendChild(ul);
+
+                    }
+
+                    deepDiveArea.appendChild(wrapper);
+
+                });
+
+            }
+
+            // 関連キーワード
+            if (Array.isArray(q.explanation.related) && q.explanation.related.length > 0) {
+
+                const relDiv = document.createElement("div");
+                relDiv.className = "relatedTermsWrap";
+                relDiv.innerHTML = `<span class="relatedLabel">関連用語：</span>` +
+                    q.explanation.related.map(t => `<span class="relatedTag">${t}</span>`).join("");
+                deepDiveArea.appendChild(relDiv);
+
+            }
+
+        }
+
+        // 2. 各選択肢の詳しい解説
         choiceArea.innerHTML = "";
 
-        q.explanation.choiceExplanation.forEach((item,i)=>{
+        const choiceExps = q.explanation.choiceExplanation || [];
 
-            const div =
-            document.createElement("div");
+        q.choices.forEach((choiceText, i) => {
 
-            div.className = "choiceExplanation";
-
+            const div = document.createElement("div");
             const label = CHOICE_LABELS[i] || (i + 1);
+            const isThisAnswer = (i === q.answer);
+
+            div.className = "choiceExplanation " + (isThisAnswer ? "isCorrectChoice" : "isWrongChoice");
+
+            const badgeHtml = isThisAnswer
+                ? `<span class="choiceExpBadge badgeCorrect">⭕ 正解</span>`
+                : `<span class="choiceExpBadge badgeWrong">❌ 不正解</span>`;
+
+            const expDetail = choiceExps[i] || (isThisAnswer ? "正解の選択肢です。" : "不正解の選択肢です。");
 
             div.innerHTML =
-            `<strong>${label}.</strong> ${item}`;
+                `<div class="choiceExpHeader">` +
+                    `<span class="choiceLabel">${label}</span>` +
+                    `<div style="flex:1;">` +
+                        `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">` +
+                            badgeHtml +
+                            `<span class="choiceExpText">${choiceText}</span>` +
+                        `</div>` +
+                    `</div>` +
+                `</div>` +
+                `<div class="choiceExpDetail">${expDetail}</div>`;
 
             choiceArea.appendChild(div);
 
         });
 
-        // 試験ポイント
-        examArea.innerHTML = "";
+        // 3. よくある勘違い
+        if (mistakeArea) {
 
-        q.explanation.examPoint.forEach(point=>{
+            if (q.explanation.mistake) {
 
-            const li =
-            document.createElement("li");
+                if (mistakeSection) mistakeSection.style.display = "block";
+                mistakeArea.textContent = q.explanation.mistake;
 
-            li.textContent = point;
+            } else {
 
-            examArea.appendChild(li);
+                if (mistakeSection) mistakeSection.style.display = "none";
 
-        });
+            }
 
-        // よくある勘違い
-        mistakeArea.textContent =
-        q.explanation.mistake;
-
-        // 類題
-        similarArea.innerHTML = "";
-
-        q.explanation.similar.forEach(item=>{
-
-            const li =
-            document.createElement("li");
-
-            li.textContent = item;
-
-            similarArea.appendChild(li);
-
-        });
+        }
 
     }
 
@@ -1168,47 +1247,7 @@ nextBtn.onclick = () => {
     if (studyMode === "daily" &&
         current >= studyQuestions.length) {
 
-        // 1周したら、まだ1度も回答していない問題だけに絞り直す。
-        // 「理解できた」以外（普通・苦手）を選んだ問題は、その日のうちに
-        // 再度やり直す必要はない（翌日以降の復習対象にはなる）。
-        const statusNow =
-        (progress.dailyChallenge && progress.dailyChallenge.dailyStatus) || {};
-
-        const idsInSession =
-        studyQuestions.map(q => q.id);
-
-        const stillRemaining =
-        idsInSession.filter(id =>
-
-            !(id in statusNow)
-
-        );
-
-        if (stillRemaining.length === 0) {
-
-            alert("🎉 本日の学習は完了しました！お疲れさまでした。");
-
-            location.href = "../index.html";
-
-            return;
-
-        }
-
-        // まだ1度も回答していない問題が残っている場合も、
-        // 続けて自動で次の周へ進まず、一度ホームに戻る。
-        // 続きはホーム画面から改めて選んで再開できる。
-        alert(
-
-`ここまでお疲れさまでした！
-
-残り ${stillRemaining.length} 問
-
-続きはホーム画面の「今日の学習を続ける」から再開できます。`
-
-        );
-
-        location.href = "../index.html";
-
+        showDailyRoundSummary();
         return;
 
     }
@@ -1243,6 +1282,172 @@ nextBtn.onclick = () => {
 };
 
 // ===============================
+// Daily Round Summary (1周ごとの結果＆もう一度解く画面)
+// ===============================
+
+function showDailyRoundSummary() {
+
+    const dailyTotal =
+    (progress.dailyChallenge && progress.dailyChallenge.questionIds)
+        ? progress.dailyChallenge.questionIds.length
+        : 0;
+
+    const remainingIds =
+    typeof getDailyRemainingIds === "function" ? getDailyRemainingIds(progress) : [];
+
+    const solvedCount = Math.max(0, dailyTotal - remainingIds.length);
+    const percent = dailyTotal === 0 ? 0 : Math.round((solvedCount / dailyTotal) * 100);
+
+    // サマリー要素が存在しない場合のフォールバック
+    if (!dailyRoundSummary) {
+
+        if (remainingIds.length === 0) {
+
+            alert("🎉 本日のタスクはすべて完了しました！お疲れさまでした。");
+            location.href = "../index.html";
+
+        } else {
+
+            studyQuestions = shuffleArray(
+                questions.filter(q => remainingIds.includes(q.id))
+            ).map(pickQuestionVariant).map(shuffleQuestionChoices);
+            current = 0;
+            showQuestion();
+
+        }
+
+        return;
+
+    }
+
+    if (questionCard) {
+
+        questionCard.style.display = "none";
+
+    }
+
+    dailyRoundSummary.style.display = "block";
+
+    if (dailySummaryCount) {
+
+        dailySummaryCount.textContent = `${solvedCount} / ${dailyTotal} 問`;
+
+    }
+
+    if (dailySummaryProgressBar) {
+
+        dailySummaryProgressBar.style.width = `${percent}%`;
+        dailySummaryProgressBar.classList.toggle("cleared", remainingIds.length === 0);
+
+    }
+
+    if (remainingIds.length === 0) {
+
+        if (dailySummaryBadge) {
+
+            dailySummaryBadge.textContent = "🎉 本日のタスク完了";
+            dailySummaryBadge.classList.add("cleared");
+
+        }
+
+        if (dailySummaryTitle) {
+
+            dailySummaryTitle.textContent = "本日の学習をすべてクリアしました！";
+
+        }
+
+        if (dailySummaryDesc) {
+
+            dailySummaryDesc.textContent =
+            `全 ${dailyTotal} 問すべてに1度以上正解しました！\nカレンダーに「◎」が記録されました。お疲れさまでした！`;
+
+        }
+
+        if (dailyRetryBtn) {
+
+            dailyRetryBtn.style.display = "none";
+
+        }
+
+        if (dailyHomeBtn) {
+
+            dailyHomeBtn.textContent = "🏠 ホーム画面へ戻る";
+            dailyHomeBtn.onclick = () => {
+                location.href = "../index.html";
+            };
+
+        }
+
+    } else {
+
+        if (dailySummaryBadge) {
+
+            dailySummaryBadge.textContent = `残り ${remainingIds.length} 問`;
+            dailySummaryBadge.classList.remove("cleared");
+
+        }
+
+        if (dailySummaryTitle) {
+
+            dailySummaryTitle.textContent =
+            `今回の周回が終わりました（タスク完了：${solvedCount} / ${dailyTotal} 問）`;
+
+        }
+
+        if (dailySummaryDesc) {
+
+            dailySummaryDesc.textContent =
+            `間違えた ${remainingIds.length} 問はタスク完了に含まれていません。\n` +
+            `「もう一度解く」を押すと、間違えた ${remainingIds.length} 問だけが出題されます。`;
+
+        }
+
+        if (dailyRetryBtn) {
+
+            dailyRetryBtn.style.display = "block";
+            dailyRetryBtn.textContent = `🔄 もう一度解く（間違えた ${remainingIds.length} 問）`;
+
+            dailyRetryBtn.onclick = () => {
+
+                const latestRemaining =
+                typeof getDailyRemainingIds === "function" ? getDailyRemainingIds(progress) : remainingIds;
+
+                studyQuestions = shuffleArray(
+                    questions.filter(q => latestRemaining.includes(q.id))
+                ).map(pickQuestionVariant).map(shuffleQuestionChoices);
+
+                current = 0;
+                sessionCorrect = 0;
+                sessionAnswered = 0;
+                progress.current = 0;
+                saveProgress(progress);
+
+                dailyRoundSummary.style.display = "none";
+                if (questionCard) questionCard.style.display = "block";
+
+                showQuestion();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+
+            };
+
+        }
+
+        if (dailyHomeBtn) {
+
+            dailyHomeBtn.textContent = "🏠 一旦ホーム画面へ戻る";
+            dailyHomeBtn.onclick = () => {
+                location.href = "../index.html";
+            };
+
+        }
+
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+}
+
+// ===============================
 // Understanding Buttons
 // ===============================
 
@@ -1252,8 +1457,9 @@ function setUnderstanding(level){
 
     progress.understanding[qId] = level;
 
-    // 「毎日の学習」は、他の機能で過去に「理解できた」にしていたかに
-    // 関わらず、専用の記録（dailyStatus）で独立して管理する
+    // 「毎日の学習」では自己評価（普通・苦手など）を dailyStatus に記録する。
+    // なお、本日のタスク完了判定は「その日に1度でも4択で正解したか（solvedIds）」で行うため、
+    // 正解後に評価を「普通」や「苦手」にしても当日完了は維持され、別の日に復習として再出題される。
     if (studyMode === "daily") {
 
         if (!progress.dailyChallenge.dailyStatus) {
@@ -1339,6 +1545,9 @@ document.addEventListener("keydown", (e) => {
     // 入力欄にフォーカスがある場合はショートカットを無効化
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
     if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+    // 周回サマリー画面が表示されている間は問題用ショートカットを無効化
+    if (dailyRoundSummary && dailyRoundSummary.style.display !== "none") return;
 
     if (!isCurrentQuestionAnswered) {
 

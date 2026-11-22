@@ -829,6 +829,19 @@
 
 }
 
+.calendarCellInProgress{
+
+    background:#e3f2fd;
+
+}
+
+.calendarCellInProgress .calendarCellMark{
+
+    color:#1565c0;
+    font-size:11px;
+
+}
+
 .calendarCellIncomplete{
 
     background:#fff3e0;
