@@ -1343,23 +1343,33 @@ function showDailyRoundSummary() {
 
     if (remainingIds.length === 0) {
 
+        const englishDone =
+        typeof isDailyEnglishComplete === "function"
+            ? isDailyEnglishComplete(progress)
+            : true;
+
         if (dailySummaryBadge) {
 
-            dailySummaryBadge.textContent = "🎉 本日のタスク完了";
+            dailySummaryBadge.textContent = englishDone
+                ? "🎉 本日のタスク完了"
+                : "✅ ITパスポート完了（英語タスク残りあり）";
             dailySummaryBadge.classList.add("cleared");
 
         }
 
         if (dailySummaryTitle) {
 
-            dailySummaryTitle.textContent = "本日の学習をすべてクリアしました！";
+            dailySummaryTitle.textContent = englishDone
+                ? "本日の学習をすべてクリアしました！"
+                : "ITパスポートの本日の問題をクリアしました！";
 
         }
 
         if (dailySummaryDesc) {
 
-            dailySummaryDesc.textContent =
-            `全 ${dailyTotal} 問すべてに1度以上正解しました！\nカレンダーに「◎」が記録されました。お疲れさまでした！`;
+            dailySummaryDesc.textContent = englishDone
+                ? `ITパスポート全 ${dailyTotal} 問と英語タスクの両方を完了しました！\nカレンダーに「◎」が記録されました。お疲れさまでした！`
+                : `ITパスポート全 ${dailyTotal} 問すべてに1度以上正解しました！\nホーム画面で「英語ミニ課題」と「外部学習チェックリスト」も完了すると、カレンダーに「◎」が記録されます。`;
 
         }
 

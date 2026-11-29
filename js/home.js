@@ -11,6 +11,16 @@ if (typeof ensureDailyChallenge === "function" && typeof questions !== "undefine
 
 }
 
+// 毎日の英語タスクの状態を、日付が変わっていれば更新する
+if (typeof ensureDailyEnglish === "function") {
+
+    ensureDailyEnglish(
+        progress,
+        typeof englishDailyQuestions !== "undefined" ? englishDailyQuestions : []
+    );
+
+}
+
 // クラウド同期（設定されていれば、最新データが他端末にあった場合だけ再読み込み）
 if (typeof syncOnLoad === "function") {
 
@@ -796,9 +806,22 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
         if (descEl) {
 
+            const englishDone =
+            typeof isDailyEnglishComplete === "function"
+                ? isDailyEnglishComplete(progress)
+                : true;
+
             if (remaining.length === 0) {
 
-                descEl.textContent = "🎉 本日のタスクはすべて完了しました！お疲れさまでした。";
+                if (englishDone) {
+
+                    descEl.textContent = "🎉 本日のタスク（ITパスポート＋英語）はすべて完了しました！お疲れさまでした。";
+
+                } else {
+
+                    descEl.textContent = "✅ ITパスポートの本日の問題は完了しました！下の英語タスクも完了するとカレンダーに「◎」がつきます。";
+
+                }
 
             } else if (finishedFirstRound) {
 
@@ -921,6 +944,8 @@ if (dailyChallengeCard && progress.dailyChallenge) {
     const calendarNextBtn =
     document.getElementById("calendarNextBtn");
 
+    let refreshCalendar = () => {};
+
     if (calendarTitle && calendarGrid && typeof getMonthCalendarData === "function") {
 
         const now = new Date();
@@ -1007,6 +1032,7 @@ if (dailyChallengeCard && progress.dailyChallenge) {
         }
 
         renderCalendar();
+        refreshCalendar = renderCalendar;
 
         if (calendarPrevBtn) {
 
@@ -1022,6 +1048,7 @@ if (dailyChallengeCard && progress.dailyChallenge) {
                 }
 
                 renderCalendar();
+        refreshCalendar = renderCalendar;
 
             };
 
@@ -1045,6 +1072,443 @@ if (dailyChallengeCard && progress.dailyChallenge) {
             };
 
         }
+
+    }
+
+    // -------------------------------
+    // 🇬🇧 今日の英語タスク UI
+    // -------------------------------
+
+    const dailyEnglishSection =
+    document.getElementById("dailyEnglishSection");
+
+    if (dailyEnglishSection && typeof ensureDailyEnglish === "function") {
+
+        const enPool =
+        typeof englishDailyQuestions !== "undefined" ? englishDailyQuestions : [];
+
+        const enById = {};
+        enPool.forEach(q => {
+            enById[q.id] = q;
+        });
+
+        const enOverallStatusEl = document.getElementById("dailyEnglishOverallStatus");
+        const enQuizStatusEl = document.getElementById("dailyEnglishQuizStatus");
+        const enProgressBarEl = document.getElementById("dailyEnglishProgressBar");
+        const enQuizDescEl = document.getElementById("dailyEnglishQuizDesc");
+        const enStartBtn = document.getElementById("dailyEnglishStartBtn");
+        const enCountInput = document.getElementById("dailyEnglishCountInput");
+        const enChecklistStatusEl = document.getElementById("dailyEnglishChecklistStatus");
+        const enChecklistEl = document.getElementById("dailyEnglishChecklist");
+        const enChecklistInput = document.getElementById("dailyEnglishChecklistInput");
+        const enChecklistAddBtn = document.getElementById("dailyEnglishChecklistAddBtn");
+
+        const enModal = document.getElementById("englishQuizModal");
+        const enModalCloseBtn = document.getElementById("englishQuizCloseBtn");
+        const enModalBody = document.getElementById("englishQuizBody");
+
+        function speakEnglishText(text) {
+
+            if (!text || typeof window === "undefined" || !("speechSynthesis" in window)) {
+                alert("お使いのブラウザは音声読み上げに対応していません。");
+                return;
+            }
+
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = "en-US";
+                utter.rate = 0.92;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                console.warn("英語音声の再生に失敗しました", e);
+            }
+
+        }
+
+        function renderDailyEnglish() {
+
+            const en = progress.dailyChallenge && progress.dailyChallenge.english;
+            if (!en) return;
+
+            const total = (en.questionIds || []).length;
+            const remaining = getDailyEnglishRemainingIds(progress);
+            const solvedCount = total - remaining.length;
+            const percent = total === 0 ? 0 : Math.round(solvedCount / total * 100);
+            const attemptedCount = (en.attemptedIds || []).length;
+            const quizDone = isDailyEnglishQuizComplete(progress);
+            const checklistDone = isDailyEnglishChecklistComplete(progress);
+            const allEnglishDone = quizDone && checklistDone;
+
+            if (enOverallStatusEl) {
+                enOverallStatusEl.textContent = allEnglishDone ? "✅ 英語タスク完了" : "未完了";
+                enOverallStatusEl.classList.toggle("done", allEnglishDone);
+            }
+
+            if (enQuizStatusEl) {
+                enQuizStatusEl.textContent = `${solvedCount} / ${total} 問`;
+            }
+
+            if (enProgressBarEl) {
+                enProgressBarEl.style.width = `${percent}%`;
+                enProgressBarEl.classList.toggle("dailyChallengeProgressBarDone", quizDone);
+            }
+
+            if (enQuizDescEl) {
+                if (quizDone) {
+                    enQuizDescEl.textContent = "🎉 本日の英語ミニ課題はすべて正解しました！";
+                } else if (attemptedCount >= total && remaining.length > 0) {
+                    enQuizDescEl.textContent = `完了：${solvedCount} / ${total} 問。間違えた ${remaining.length} 問だけ再挑戦できます。`;
+                } else if (attemptedCount > 0) {
+                    enQuizDescEl.textContent = `完了：${solvedCount} / ${total} 問（未正解が残り ${remaining.length} 問あります）。`;
+                } else {
+                    enQuizDescEl.textContent = `IT略語・IT現場・日常会話からバランスよく${total}問出題されます。`;
+                }
+            }
+
+            if (enStartBtn) {
+                if (quizDone) {
+                    enStartBtn.textContent = "🔄 今日の英語ミニ課題をもう一度解く";
+                } else if (attemptedCount >= total && remaining.length > 0) {
+                    enStartBtn.textContent = `🔄 間違えた ${remaining.length} 問だけ再挑戦する`;
+                } else if (attemptedCount > 0) {
+                    enStartBtn.textContent = `🇬🇧 英語ミニ課題を続ける（残り ${remaining.length} 問）`;
+                } else {
+                    enStartBtn.textContent = "🇬🇧 英語ミニ課題を始める";
+                }
+            }
+
+            if (enCountInput) {
+                enCountInput.value = en.questionCount || 5;
+            }
+
+            // 外部学習チェックリスト
+            const items = Array.isArray(en.checklistItems) ? en.checklistItems : [];
+            const checkedSet = new Set(Array.isArray(en.checkedIds) ? en.checkedIds : []);
+            const checkedCount = items.filter(item => checkedSet.has(item.id)).length;
+
+            if (enChecklistStatusEl) {
+                enChecklistStatusEl.textContent = `${checkedCount} / ${items.length} 完了`;
+            }
+
+            if (enChecklistEl) {
+                enChecklistEl.innerHTML = "";
+                if (items.length === 0) {
+                    const emptyLi = document.createElement("li");
+                    emptyLi.className = "dailyEnglishChecklistNote";
+                    emptyLi.textContent = "項目がありません。下の入力欄から追加できます。";
+                    enChecklistEl.appendChild(emptyLi);
+                } else {
+                    items.forEach(item => {
+                        const isChecked = checkedSet.has(item.id);
+                        const li = document.createElement("li");
+                        li.className = "dailyEnglishChecklistItem" + (isChecked ? " checked" : "");
+
+                        const label = document.createElement("label");
+                        label.className = "dailyEnglishChecklistLabel";
+
+                        const cb = document.createElement("input");
+                        cb.type = "checkbox";
+                        cb.checked = isChecked;
+                        cb.onchange = () => {
+                            toggleDailyEnglishChecklistItem(progress, item.id);
+                            renderDailyEnglish();
+                            renderDailyChallenge();
+                            refreshCalendar();
+                        };
+
+                        const textSpan = document.createElement("span");
+                        textSpan.textContent = item.label;
+
+                        label.appendChild(cb);
+                        label.appendChild(textSpan);
+
+                        const delBtn = document.createElement("button");
+                        delBtn.type = "button";
+                        delBtn.className = "dailyEnglishChecklistDeleteBtn";
+                        delBtn.title = "この項目を削除";
+                        delBtn.textContent = "✕";
+                        delBtn.onclick = () => {
+                            removeDailyEnglishChecklistItem(progress, item.id);
+                            renderDailyEnglish();
+                            renderDailyChallenge();
+                            refreshCalendar();
+                        };
+
+                        li.appendChild(label);
+                        li.appendChild(delBtn);
+                        enChecklistEl.appendChild(li);
+                    });
+                }
+            }
+
+        }
+
+        // 英語ミニ課題モーダル制御
+        let enSessionIds = [];
+        let enSessionIndex = 0;
+        let enSessionWrongIds = [];
+
+        function closeEnglishQuizModal() {
+            if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+            if (enModal) {
+                enModal.style.display = "none";
+            }
+            renderDailyEnglish();
+            renderDailyChallenge();
+            refreshCalendar();
+        }
+
+        function startEnglishQuizSession(targetIds) {
+            enSessionIds = [...targetIds];
+            enSessionIndex = 0;
+            enSessionWrongIds = [];
+            if (enModal) {
+                enModal.style.display = "flex";
+            }
+            renderEnglishQuizStep();
+        }
+
+        function renderEnglishQuizStep() {
+            if (!enModalBody) return;
+
+            if (enSessionIndex >= enSessionIds.length) {
+                const remainingAfter = getDailyEnglishRemainingIds(progress);
+                const retryTargets = enSessionWrongIds.length > 0 ? enSessionWrongIds : remainingAfter;
+                const allDone = remainingAfter.length === 0;
+
+                enModalBody.innerHTML = "";
+                const wrap = document.createElement("div");
+                wrap.className = "englishQuizSummary";
+
+                const h3 = document.createElement("h3");
+                h3.textContent = allDone
+                    ? "🎉 英語ミニ課題をクリアしました！"
+                    : `今回の周回が終了しました（残り ${remainingAfter.length} 問）`;
+
+                const p = document.createElement("p");
+                p.textContent = allDone
+                    ? "本日の英語ミニ課題にすべて正解しました！お疲れさまでした。"
+                    : `間違えた ${retryTargets.length} 問だけ続けて再挑戦できます。`;
+
+                const actions = document.createElement("div");
+                actions.className = "englishQuizActions";
+
+                if (!allDone && retryTargets.length > 0) {
+                    const retryBtn = document.createElement("button");
+                    retryBtn.className = "primaryButton";
+                    retryBtn.textContent = `🔄 間違えた ${retryTargets.length} 問だけ再挑戦`;
+                    retryBtn.onclick = () => startEnglishQuizSession(retryTargets);
+                    actions.appendChild(retryBtn);
+                }
+
+                const closeBtn = document.createElement("button");
+                closeBtn.className = allDone ? "primaryButton" : "secondaryButton";
+                closeBtn.textContent = "閉じる";
+                closeBtn.onclick = closeEnglishQuizModal;
+                actions.appendChild(closeBtn);
+
+                wrap.appendChild(h3);
+                wrap.appendChild(p);
+                wrap.appendChild(actions);
+                enModalBody.appendChild(wrap);
+                return;
+            }
+
+            const qId = enSessionIds[enSessionIndex];
+            const q = enById[qId];
+
+            if (!q) {
+                enSessionIndex++;
+                renderEnglishQuizStep();
+                return;
+            }
+
+            // 選択肢をシャッフル
+            const shuffledChoices = q.choices
+                .map((text, idx) => ({ text, isCorrect: idx === q.answer }))
+                .sort(() => Math.random() - 0.5);
+
+            enModalBody.innerHTML = "";
+
+            const metaRow = document.createElement("div");
+            metaRow.className = "englishQuizMetaRow";
+
+            const catBadge = document.createElement("span");
+            catBadge.className = "englishQuizCategoryBadge";
+            catBadge.textContent = q.category;
+
+            const counter = document.createElement("span");
+            counter.className = "englishQuizCounter";
+            counter.textContent = `第 ${enSessionIndex + 1} / ${enSessionIds.length} 問`;
+
+            metaRow.appendChild(catBadge);
+            metaRow.appendChild(counter);
+
+            const qEl = document.createElement("p");
+            qEl.className = "englishQuizQuestion";
+            qEl.textContent = q.question;
+
+            const choicesWrap = document.createElement("div");
+            choicesWrap.className = "englishQuizChoices";
+
+            const feedbackWrap = document.createElement("div");
+            feedbackWrap.className = "englishQuizFeedback";
+            feedbackWrap.style.display = "none";
+
+            const choiceButtons = [];
+
+            shuffledChoices.forEach((choice) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "englishQuizChoiceBtn";
+                btn.textContent = choice.text;
+
+                btn.onclick = () => {
+                    choiceButtons.forEach((b, idx) => {
+                        b.disabled = true;
+                        if (shuffledChoices[idx].isCorrect) {
+                            b.classList.add("correct");
+                        }
+                    });
+
+                    if (!choice.isCorrect) {
+                        btn.classList.add("wrong");
+                        if (!enSessionWrongIds.includes(q.id)) {
+                            enSessionWrongIds.push(q.id);
+                        }
+                    }
+
+                    markDailyEnglishAttempt(progress, q.id, choice.isCorrect);
+                    renderDailyEnglish();
+                    renderDailyChallenge();
+                    refreshCalendar();
+
+                    feedbackWrap.innerHTML = "";
+                    feedbackWrap.style.display = "block";
+
+                    const titleEl = document.createElement("p");
+                    titleEl.className = "englishQuizFeedbackTitle " + (choice.isCorrect ? "correct" : "wrong");
+                    titleEl.textContent = choice.isCorrect ? "⭕ 正解！" : "❌ 不正解…";
+
+                    const speechRow = document.createElement("div");
+                    speechRow.className = "englishQuizSpeechRow";
+
+                    const speechTextEl = document.createElement("span");
+                    speechTextEl.className = "englishQuizSpeechText";
+                    speechTextEl.textContent = q.speechText;
+
+                    const speakBtn = document.createElement("button");
+                    speakBtn.type = "button";
+                    speakBtn.className = "englishQuizSpeakBtn";
+                    speakBtn.textContent = "🔊 発音を聴く";
+                    speakBtn.onclick = () => speakEnglishText(q.speechText);
+
+                    speechRow.appendChild(speechTextEl);
+                    speechRow.appendChild(speakBtn);
+
+                    const expEl = document.createElement("p");
+                    expEl.className = "englishQuizExplanation";
+                    expEl.textContent = q.explanation;
+
+                    const actions = document.createElement("div");
+                    actions.className = "englishQuizActions";
+
+                    const nextBtn = document.createElement("button");
+                    nextBtn.type = "button";
+                    nextBtn.className = "primaryButton";
+                    nextBtn.textContent =
+                        enSessionIndex + 1 < enSessionIds.length ? "次の問題へ →" : "結果を見る";
+                    nextBtn.onclick = () => {
+                        if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                            window.speechSynthesis.cancel();
+                        }
+                        enSessionIndex++;
+                        renderEnglishQuizStep();
+                    };
+
+                    actions.appendChild(nextBtn);
+
+                    feedbackWrap.appendChild(titleEl);
+                    feedbackWrap.appendChild(speechRow);
+                    feedbackWrap.appendChild(expEl);
+                    feedbackWrap.appendChild(actions);
+                };
+
+                choiceButtons.push(btn);
+                choicesWrap.appendChild(btn);
+            });
+
+            enModalBody.appendChild(metaRow);
+            enModalBody.appendChild(qEl);
+            enModalBody.appendChild(choicesWrap);
+            enModalBody.appendChild(feedbackWrap);
+        }
+
+        if (enStartBtn) {
+            enStartBtn.onclick = () => {
+                const remaining = getDailyEnglishRemainingIds(progress);
+                if (remaining.length === 0) {
+                    resetDailyEnglishQuizProgress(progress);
+                    renderDailyEnglish();
+                    renderDailyChallenge();
+                    refreshCalendar();
+                    startEnglishQuizSession(progress.dailyChallenge.english.questionIds || []);
+                } else {
+                    startEnglishQuizSession(remaining);
+                }
+            };
+        }
+
+        if (enCountInput) {
+            enCountInput.onchange = () => {
+                const value = parseInt(enCountInput.value, 10);
+                if (!isNaN(value) && value >= 1 && value <= 20) {
+                    setDailyEnglishQuestionCount(progress, value, enPool);
+                    renderDailyEnglish();
+                    renderDailyChallenge();
+                    refreshCalendar();
+                } else {
+                    enCountInput.value = progress.dailyChallenge.english.questionCount || 5;
+                }
+            };
+        }
+
+        if (enChecklistAddBtn && enChecklistInput) {
+            const handleAddChecklist = () => {
+                const val = enChecklistInput.value.trim();
+                if (!val) return;
+                addDailyEnglishChecklistItem(progress, val);
+                enChecklistInput.value = "";
+                renderDailyEnglish();
+                renderDailyChallenge();
+                refreshCalendar();
+            };
+
+            enChecklistAddBtn.onclick = handleAddChecklist;
+            enChecklistInput.onkeydown = (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddChecklist();
+                }
+            };
+        }
+
+        if (enModalCloseBtn) {
+            enModalCloseBtn.onclick = closeEnglishQuizModal;
+        }
+
+        if (enModal) {
+            enModal.onclick = (e) => {
+                if (e.target === enModal) {
+                    closeEnglishQuizModal();
+                }
+            };
+        }
+
+        renderDailyEnglish();
 
     }
 

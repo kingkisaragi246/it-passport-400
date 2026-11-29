@@ -10,8 +10,8 @@
 
     <title>ITパスポート400</title>
 
-    <link rel="stylesheet" href="css/style.css?v=20261123">
-    <link rel="stylesheet" href="css/home.css?v=20261123">
+    <link rel="stylesheet" href="css/style.css?v=20261130">
+    <link rel="stylesheet" href="css/home.css?v=20261130">
 
 </head>
 
@@ -80,6 +80,69 @@ class="dailyQuestionCountInput">
 
 </div>
 
+<!-- 🇬🇧 今日の英語タスク -->
+<div class="dailyEnglishSection" id="dailyEnglishSection">
+
+<div class="dailyEnglishHeader">
+<h4>🇬🇧 今日の英語タスク</h4>
+<span id="dailyEnglishOverallStatus" class="dailyEnglishBadge"></span>
+</div>
+
+<div class="dailyEnglishSubBlock">
+
+<div class="dailyEnglishSubHeader">
+<span class="dailyEnglishSubTitle">① サイト内英語ミニ課題</span>
+<span id="dailyEnglishQuizStatus" class="dailyEnglishSubCount">0 / 5 問</span>
+</div>
+
+<div class="dailyChallengeProgressBarWrap">
+<div id="dailyEnglishProgressBar" class="dailyChallengeProgressBar dailyEnglishProgressBar"></div>
+</div>
+
+<p id="dailyEnglishQuizDesc" class="dailyChallengeDesc"></p>
+
+<button id="dailyEnglishStartBtn" class="primaryButton dailyEnglishBtn">
+🇬🇧 英語ミニ課題を始める
+</button>
+
+<div class="dailyQuestionCountSetting">
+<label for="dailyEnglishCountInput">1日の英語問題数：</label>
+<input
+type="number"
+id="dailyEnglishCountInput"
+min="1"
+max="20"
+class="dailyQuestionCountInput">
+<span>問（1〜20問・IT略語／IT現場／会話から出題）</span>
+</div>
+
+</div>
+
+<div class="dailyEnglishSubBlock">
+
+<div class="dailyEnglishSubHeader">
+<span class="dailyEnglishSubTitle">② 外部学習チェックリスト</span>
+<span id="dailyEnglishChecklistStatus" class="dailyEnglishSubCount">0 / 2 完了</span>
+</div>
+
+<ul id="dailyEnglishChecklist" class="dailyEnglishChecklist"></ul>
+
+<div class="dailyEnglishAddRow">
+<input
+type="text"
+id="dailyEnglishChecklistInput"
+class="dailyEnglishChecklistInput"
+placeholder="項目を追加（例：英単語アプリ 5分）"
+maxlength="60">
+<button type="button" id="dailyEnglishChecklistAddBtn" class="secondaryButton dailyEnglishAddBtn">追加</button>
+</div>
+
+<p class="dailyEnglishChecklistNote">※ チェック状態は毎日自動で未チェックにリセットされます（項目自体は翌日に引き継がれます）。</p>
+
+</div>
+
+</div>
+
 <div class="calendarWrap">
 
 <div class="calendarHeader">
@@ -98,7 +161,7 @@ class="dailyQuestionCountInput">
 
 <div class="calendarLegend">
 
-<span>◎ クリア</span>
+<span>◎ クリア（IT＋英語）</span>
 <span>✏️ 進行中</span>
 <span>△ 未クリア</span>
 <span>本日は青枠</span>
@@ -520,34 +583,46 @@ class="menuCard">
 </div>
 </div>
 
+<!-- 🇬🇧 英語ミニ課題モーダル -->
+<div id="englishQuizModal" class="homeModalOverlay" style="display:none;">
+<div class="homeModalPanel englishQuizPanel">
+<div class="homeModalHeader">
+<h2>🇬🇧 今日の英語ミニ課題</h2>
+<button id="englishQuizCloseBtn" class="homeModalClose">✕</button>
+</div>
+<div id="englishQuizBody" class="homeModalBody"></div>
+</div>
+</div>
+
 </main>
 
-<script src="data/security.js?v=20261123"></script>
-<script src="data/network.js?v=20261123"></script>
-<script src="data/database.js?v=20261123"></script>
-<script src="data/strategy.js?v=20261123"></script>
-<script src="data/projectManagement.js?v=20261123"></script>
-<script src="data/systemDevelopment.js?v=20261123"></script>
-<script src="data/systemHardware.js?v=20261123"></script>
-<script src="data/law.js?v=20261123"></script>
-<script src="data/serviceManagement.js?v=20261123"></script>
-<script src="data/aiCloud.js?v=20261123"></script>
-<script src="data/review.js?v=20261123"></script>
-<script src="data/calculation.js?v=20261123"></script>
-<script src="data/latestTrend.js?v=20261123"></script>
-<script src="data/businessDesign.js?v=20261123"></script>
+<script src="data/security.js?v=20261130"></script>
+<script src="data/network.js?v=20261130"></script>
+<script src="data/database.js?v=20261130"></script>
+<script src="data/strategy.js?v=20261130"></script>
+<script src="data/projectManagement.js?v=20261130"></script>
+<script src="data/systemDevelopment.js?v=20261130"></script>
+<script src="data/systemHardware.js?v=20261130"></script>
+<script src="data/law.js?v=20261130"></script>
+<script src="data/serviceManagement.js?v=20261130"></script>
+<script src="data/aiCloud.js?v=20261130"></script>
+<script src="data/review.js?v=20261130"></script>
+<script src="data/calculation.js?v=20261130"></script>
+<script src="data/latestTrend.js?v=20261130"></script>
+<script src="data/businessDesign.js?v=20261130"></script>
+<script src="data/englishDaily.js?v=20261130"></script>
 
-<script src="js/questions.js?v=20261123"></script>
+<script src="js/questions.js?v=20261130"></script>
 
-<script src="js/storage.js?v=20261123"></script>
+<script src="js/storage.js?v=20261130"></script>
 
 <!-- クラウド同期（複数端末で共有する場合に使用） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/firebaseConfig.js?v=20261123"></script>
-<script src="js/sync.js?v=20261123"></script>
+<script src="js/firebaseConfig.js?v=20261130"></script>
+<script src="js/sync.js?v=20261130"></script>
 
-<script src="js/home.js?v=20261123"></script>
+<script src="js/home.js?v=20261130"></script>
 
 </body>
 

@@ -1413,3 +1413,352 @@
     font-size:12px;
 
 }
+
+
+/* ==========================
+   Daily English Tasks
+========================== */
+
+.dailyEnglishSection {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px dashed #d6e4f7;
+}
+
+.dailyEnglishHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.dailyEnglishHeader h4 {
+    margin: 0;
+    font-size: 17px;
+    color: #1565c0;
+}
+
+.dailyEnglishBadge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eef4ff;
+    color: #1565c0;
+}
+
+.dailyEnglishBadge.done {
+    background: #e8f5e9;
+    color: #2e7d32;
+}
+
+.dailyEnglishSubBlock {
+    background: #f8fbff;
+    border: 1px solid #e1ecf9;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+
+.dailyEnglishSubHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.dailyEnglishSubTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e3a5f;
+}
+
+.dailyEnglishSubCount {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1976d2;
+}
+
+.dailyEnglishProgressBar {
+    background: linear-gradient(90deg, #26a69a, #00897b);
+}
+
+.dailyEnglishBtn {
+    width: 100%;
+    background: linear-gradient(135deg, #00897b, #26a69a);
+}
+
+.dailyEnglishBtn:hover {
+    filter: brightness(1.05);
+}
+
+.dailyEnglishChecklist {
+    list-style: none;
+    margin: 0 0 12px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dailyEnglishChecklistItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #fff;
+    border: 1px solid #dce6f2;
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: background .15s, border-color .15s;
+}
+
+.dailyEnglishChecklistItem.checked {
+    background: #f1fbf4;
+    border-color: #a5d6a7;
+}
+
+.dailyEnglishChecklistLabel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    flex: 1;
+    font-size: 14px;
+    color: #2c3e50;
+    line-height: 1.4;
+}
+
+.dailyEnglishChecklistItem.checked .dailyEnglishChecklistLabel span {
+    text-decoration: line-through;
+    color: #558b2f;
+}
+
+.dailyEnglishChecklistLabel input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #2e7d32;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.dailyEnglishChecklistDeleteBtn {
+    background: transparent;
+    border: none;
+    color: #999;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    line-height: 1;
+}
+
+.dailyEnglishChecklistDeleteBtn:hover {
+    background: #ffebee;
+    color: #d32f2f;
+}
+
+.dailyEnglishAddRow {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.dailyEnglishChecklistInput {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+}
+
+.dailyEnglishAddBtn {
+    white-space: nowrap;
+    padding: 9px 14px;
+    font-size: 13px;
+}
+
+.dailyEnglishChecklistNote {
+    margin: 8px 0 0 0;
+    font-size: 12px;
+    color: #607d8b;
+}
+
+/* ==========================
+   English Mini-Quiz Modal
+========================== */
+
+.englishQuizPanel {
+    max-width: 620px;
+}
+
+.englishQuizMetaRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.englishQuizCategoryBadge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #e0f2f1;
+    color: #00695c;
+}
+
+.englishQuizCounter {
+    font-size: 13px;
+    font-weight: 700;
+    color: #546e7a;
+}
+
+.englishQuizQuestion {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.55;
+    margin: 0 0 16px 0;
+}
+
+.englishQuizChoices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.englishQuizChoiceBtn {
+    width: 100%;
+    text-align: left;
+    padding: 13px 15px;
+    border: 1.5px solid #cfd8dc;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 15px;
+    color: #1e293b;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .1s;
+    line-height: 1.45;
+}
+
+.englishQuizChoiceBtn:hover:not(:disabled) {
+    background: #f1f8ff;
+    border-color: #1976d2;
+}
+
+.englishQuizChoiceBtn:disabled {
+    cursor: default;
+}
+
+.englishQuizChoiceBtn.correct {
+    background: #e8f5e9;
+    border-color: #2e7d32;
+    color: #1b5e20;
+    font-weight: 700;
+}
+
+.englishQuizChoiceBtn.wrong {
+    background: #ffebee;
+    border-color: #c62828;
+    color: #b71c1c;
+}
+
+.englishQuizFeedback {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.englishQuizFeedbackTitle {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+}
+
+.englishQuizFeedbackTitle.correct {
+    color: #2e7d32;
+}
+
+.englishQuizFeedbackTitle.wrong {
+    color: #c62828;
+}
+
+.englishQuizSpeechRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 10px 0;
+    padding: 10px 12px;
+    background: #eef6ff;
+    border-radius: 8px;
+}
+
+.englishQuizSpeechText {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0d47a1;
+    flex: 1;
+}
+
+.englishQuizSpeakBtn {
+    background: #1976d2;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.englishQuizSpeakBtn:hover {
+    background: #1565c0;
+}
+
+.englishQuizExplanation {
+    margin: 8px 0 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #334155;
+}
+
+.englishQuizActions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.englishQuizActions .primaryButton,
+.englishQuizActions .secondaryButton {
+    flex: 1;
+    min-width: 140px;
+}
+
+.englishQuizSummary {
+    text-align: center;
+    padding: 10px 4px;
+}
+
+.englishQuizSummary h3 {
+    margin: 0 0 10px 0;
+    font-size: 20px;
+    color: #1565c0;
+}
+
+.englishQuizSummary p {
+    margin: 0 0 16px 0;
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.6;
+}

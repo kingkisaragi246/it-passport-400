@@ -48,7 +48,33 @@ function defaultProgress() {
 
             isCarryover: false,
 
-            appearanceLog: {}
+            appearanceLog: {},
+
+            english: {
+
+                date: null,
+
+                questionCount: 5,
+
+                questionIds: [],
+
+                solvedIds: [],
+
+                attemptedIds: [],
+
+                usedPool: {},
+
+                checklistItems: [
+
+                    { id: "chk_listen", label: "英語音声を聴く・発音する（5分）" },
+
+                    { id: "chk_output", label: "英語で話す・書く（AI英会話やメモなど 5分）" }
+
+                ],
+
+                checkedIds: []
+
+            }
 
         }
 
@@ -600,9 +626,23 @@ function ensureDailyChallenge(progress, allQuestions) {
         const solvedSet = new Set(daily.solvedIds || []);
 
         // 「その日のタスクをクリアした（カレンダーに◎がつく）」かどうかは、
-        // その日に全問1度でも正解したか（solvedIdsに含まれるか）で判定する。
-        const cleared =
+        // ITパスポートの本日の問題（全問1度以上正解）＋英語タスク（ミニ課題＆チェックリスト）の両方完了で判定する。
+        // （既存データとの後方互換のため、英語データ未導入だった日はITパスポートのみで判定する）
+        const itCleared =
         daily.questionIds.every(id => solvedSet.has(id));
+
+        let englishCleared = true;
+        if (daily.english && daily.english.date === daily.date) {
+            const enQIds = Array.isArray(daily.english.questionIds) ? daily.english.questionIds : [];
+            const enSolved = new Set(Array.isArray(daily.english.solvedIds) ? daily.english.solvedIds : []);
+            const enQuizDone = enQIds.length > 0 && enQIds.every(id => enSolved.has(id));
+            const enItems = Array.isArray(daily.english.checklistItems) ? daily.english.checklistItems : [];
+            const enChecked = new Set(Array.isArray(daily.english.checkedIds) ? daily.english.checkedIds : []);
+            const enCheckDone = enItems.every(item => enChecked.has(item.id));
+            englishCleared = enQuizDone && enCheckDone;
+        }
+
+        const cleared = itCleared && englishCleared;
 
         const dayOfWeek =
         new Date(daily.date + "T00:00:00").getDay();
@@ -903,7 +943,7 @@ function getDailySolvedCount(progress) {
 
 }
 
-// 本日の学習で、すでに1問以上回答したか（まだ一切手をつけていないかの判定）
+// 本日の学習で、すでに1問以上回答したか（ITパスポートまたは英語に着手済みか）
 function hasDailyAttempted(progress) {
 
     const daily = progress.dailyChallenge;
@@ -917,7 +957,13 @@ function hasDailyAttempted(progress) {
     const solved = ensureDailySolvedIds(progress);
     const statusKeys = Object.keys(daily.dailyStatus || {});
 
-    return solved.length > 0 || statusKeys.length > 0;
+    if (solved.length > 0 || statusKeys.length > 0) {
+
+        return true;
+
+    }
+
+    return hasDailyEnglishAttempted(progress);
 
 }
 
@@ -941,16 +987,8 @@ function hasDailyFinishedFirstRound(progress) {
 
 }
 
-// 今日の分がすべてタスク完了（全問1度以上正解）になっているか
+// 今日のITパスポート分がすべてタスク完了（全問1度以上正解）になっているか
 function isDailyComplete(progress) {
-
-    return getDailyRemainingIds(progress).length === 0;
-
-}
-
-// 今日の分が、カレンダー上で「クリア（◎）」と表示すべき状態かどうか。
-// 本日の全問が1度以上正解（タスク完了）していれば「◎」。
-function isDailyCleared(progress) {
 
     const daily = progress.dailyChallenge;
 
@@ -960,9 +998,15 @@ function isDailyCleared(progress) {
 
     }
 
-    const solvedSet = new Set(ensureDailySolvedIds(progress));
+    return getDailyRemainingIds(progress).length === 0;
 
-    return daily.questionIds.every(id => solvedSet.has(id));
+}
+
+// 今日の分が、カレンダー上で「クリア（◎）」と表示すべき状態かどうか。
+// ITパスポートの本日の問題 ＋ 英語（ミニ課題＆チェックリスト）の両方を完了していれば「◎」。
+function isDailyCleared(progress) {
+
+    return isDailyComplete(progress) && isDailyEnglishComplete(progress);
 
 }
 
@@ -1106,8 +1150,8 @@ function getMonthCalendarData(progress, year, month) {
 // 毎日の学習のリセット
 // -------------------------------
 
-// 「毎日の学習」に関する記録（今日の課題、履歴、カレンダー、出題プール、
-// 3日間テストなど）だけをすべて初期状態に戻す。
+// 「毎日の学習」に関する記録（今日の課題、履歴、カレンダー、英語タスクなど）
+// だけをすべて初期状態に戻す。
 // 通常学習・苦手問題・お気に入り・模擬試験など、他の学習記録には一切影響しない。
 function resetDailyChallenge(progress) {
 
@@ -1116,10 +1160,475 @@ function resetDailyChallenge(progress) {
         ? progress.dailyChallenge.dailyQuestionCount
         : DAILY_DEFAULT_TOTAL;
 
+    const preservedEnglishCount =
+    progress.dailyChallenge && progress.dailyChallenge.english && progress.dailyChallenge.english.questionCount
+        ? progress.dailyChallenge.english.questionCount
+        : DAILY_ENGLISH_DEFAULT_COUNT;
+
+    const preservedChecklist =
+    progress.dailyChallenge && progress.dailyChallenge.english && Array.isArray(progress.dailyChallenge.english.checklistItems)
+        ? progress.dailyChallenge.english.checklistItems.map(item => ({ id: item.id, label: item.label }))
+        : DEFAULT_ENGLISH_CHECKLIST_ITEMS.map(item => ({ id: item.id, label: item.label }));
+
     progress.dailyChallenge =
     defaultProgress().dailyChallenge;
 
     progress.dailyChallenge.dailyQuestionCount = preservedCount;
+    progress.dailyChallenge.english.questionCount = preservedEnglishCount;
+    progress.dailyChallenge.english.checklistItems = preservedChecklist;
+
+    saveProgress(progress);
+
+    return progress;
+
+}
+
+// ===============================
+// 毎日の英語タスク（Daily English）
+// ===============================
+
+const DAILY_ENGLISH_DEFAULT_COUNT = 5;
+const DAILY_ENGLISH_MIN_COUNT = 1;
+const DAILY_ENGLISH_MAX_COUNT = 20;
+
+const DEFAULT_ENGLISH_CHECKLIST_ITEMS = [
+    { id: "chk_listen", label: "英語音声を聴く・発音する（5分）" },
+    { id: "chk_output", label: "英語で話す・書く（AI英会話やメモなど 5分）" }
+];
+
+function getDefaultEnglishState() {
+
+    return {
+
+        date: null,
+        questionCount: DAILY_ENGLISH_DEFAULT_COUNT,
+        questionIds: [],
+        solvedIds: [],
+        attemptedIds: [],
+        usedPool: {},
+        checklistItems: DEFAULT_ENGLISH_CHECKLIST_ITEMS.map(item => ({
+            id: item.id,
+            label: item.label
+        })),
+        checkedIds: []
+
+    };
+
+}
+
+// 3ジャンルに問題数をバランスよく配分する
+function splitEnglishCountAcrossCategories(total, categories) {
+
+    const cats = categories && categories.length > 0
+        ? categories
+        : ["IT略語×英単語", "IT現場フレーズ", "日常・仕事会話フレーズ"];
+
+    const base = Math.floor(total / cats.length);
+    const remainder = total - base * cats.length;
+    const counts = {};
+
+    cats.forEach((cat, idx) => {
+
+        counts[cat] = base + (idx < remainder ? 1 : 0);
+
+    });
+
+    return counts;
+
+}
+
+function pickEnglishQuestionsBalanced(totalCount, usedPool, englishPool) {
+
+    if (!Array.isArray(englishPool) || englishPool.length === 0) {
+
+        return [];
+
+    }
+
+    const categories = typeof ENGLISH_DAILY_CATEGORIES !== "undefined"
+        ? ENGLISH_DAILY_CATEGORIES
+        : [...new Set(englishPool.map(q => q.category))];
+
+    const counts = splitEnglishCountAcrossCategories(totalCount, categories);
+    const pickedIds = [];
+    const pickedSet = new Set();
+
+    categories.forEach(cat => {
+
+        const need = counts[cat] || 0;
+        if (need <= 0) return;
+
+        if (!Array.isArray(usedPool[cat])) {
+            usedPool[cat] = [];
+        }
+
+        const catQuestions = englishPool.filter(q => q.category === cat);
+        const unused = catQuestions.filter(q => !usedPool[cat].includes(q.id));
+
+        let chosen = [];
+
+        if (unused.length >= need) {
+
+            chosen = [...unused].sort(() => Math.random() - 0.5).slice(0, need);
+
+        } else {
+
+            const firstPart = [...unused].sort(() => Math.random() - 0.5);
+            const firstSet = new Set(firstPart.map(q => q.id));
+            const rest = catQuestions
+                .filter(q => !firstSet.has(q.id))
+                .sort(() => Math.random() - 0.5);
+
+            chosen = [...firstPart, ...rest].slice(0, need);
+            usedPool[cat] = [];
+
+        }
+
+        chosen.forEach(q => {
+
+            if (!pickedSet.has(q.id)) {
+                pickedIds.push(q.id);
+                pickedSet.add(q.id);
+                if (!usedPool[cat].includes(q.id)) {
+                    usedPool[cat].push(q.id);
+                }
+            }
+
+        });
+
+    });
+
+    // 万一不足があれば全体から補充
+    if (pickedIds.length < totalCount) {
+
+        const restAll = englishPool
+            .filter(q => !pickedSet.has(q.id))
+            .sort(() => Math.random() - 0.5);
+
+        restAll.slice(0, totalCount - pickedIds.length).forEach(q => {
+            pickedIds.push(q.id);
+            pickedSet.add(q.id);
+        });
+
+    }
+
+    return pickedIds.sort(() => Math.random() - 0.5);
+
+}
+
+// 本日の英語タスク状態を安全に初期化・日付更新する
+function ensureDailyEnglish(progress, englishPool) {
+
+    if (!progress.dailyChallenge) {
+
+        progress.dailyChallenge = defaultProgress().dailyChallenge;
+
+    }
+
+    let changed = false;
+
+    if (!progress.dailyChallenge.english || typeof progress.dailyChallenge.english !== "object") {
+
+        progress.dailyChallenge.english = getDefaultEnglishState();
+        changed = true;
+
+    }
+
+    const en = progress.dailyChallenge.english;
+
+    if (typeof en.questionCount !== "number" || en.questionCount < DAILY_ENGLISH_MIN_COUNT || en.questionCount > DAILY_ENGLISH_MAX_COUNT) {
+
+        en.questionCount = DAILY_ENGLISH_DEFAULT_COUNT;
+        changed = true;
+
+    }
+
+    if (!Array.isArray(en.checklistItems)) {
+
+        en.checklistItems = DEFAULT_ENGLISH_CHECKLIST_ITEMS.map(item => ({
+            id: item.id,
+            label: item.label
+        }));
+        changed = true;
+
+    }
+
+    if (!Array.isArray(en.checkedIds)) {
+
+        en.checkedIds = [];
+        changed = true;
+
+    }
+
+    if (!Array.isArray(en.questionIds)) {
+
+        en.questionIds = [];
+        changed = true;
+
+    }
+
+    if (!Array.isArray(en.solvedIds)) {
+
+        en.solvedIds = [];
+        changed = true;
+
+    }
+
+    if (!Array.isArray(en.attemptedIds)) {
+
+        en.attemptedIds = [];
+        changed = true;
+
+    }
+
+    if (!en.usedPool || typeof en.usedPool !== "object") {
+
+        en.usedPool = {};
+        changed = true;
+
+    }
+
+    const pool = Array.isArray(englishPool)
+        ? englishPool
+        : (typeof englishDailyQuestions !== "undefined" ? englishDailyQuestions : []);
+
+    const validEnIdSet = new Set(pool.map(q => q.id));
+
+    if (validEnIdSet.size > 0) {
+
+        const prevQLen = en.questionIds.length;
+        en.questionIds = en.questionIds.filter(id => validEnIdSet.has(id));
+        en.solvedIds = en.solvedIds.filter(id => validEnIdSet.has(id));
+        en.attemptedIds = en.attemptedIds.filter(id => validEnIdSet.has(id));
+        if (en.questionIds.length !== prevQLen) changed = true;
+
+    }
+
+    // 存在しないチェック項目IDを掃除
+    const validChkSet = new Set(en.checklistItems.map(item => item.id));
+    const prevChkLen = en.checkedIds.length;
+    en.checkedIds = en.checkedIds.filter(id => validChkSet.has(id));
+    if (en.checkedIds.length !== prevChkLen) changed = true;
+
+    const today = todayDateString();
+
+    if (en.date !== today) {
+
+        en.date = today;
+        en.solvedIds = [];
+        en.attemptedIds = [];
+        en.checkedIds = [];
+        en.questionIds = pool.length > 0
+            ? pickEnglishQuestionsBalanced(en.questionCount, en.usedPool, pool)
+            : [];
+        changed = true;
+
+    } else if (pool.length > 0) {
+
+        const isEmpty = en.questionIds.length === 0;
+        const countMismatch = en.questionIds.length !== en.questionCount;
+        const nothingAnsweredYet = en.attemptedIds.length === 0 && en.solvedIds.length === 0;
+
+        if (isEmpty || (countMismatch && nothingAnsweredYet)) {
+
+            en.questionIds = pickEnglishQuestionsBalanced(en.questionCount, en.usedPool, pool);
+            changed = true;
+
+        }
+
+    }
+
+    if (changed) {
+
+        saveProgress(progress);
+
+    }
+
+    return progress;
+
+}
+
+function setDailyEnglishQuestionCount(progress, count, englishPool) {
+
+    ensureDailyEnglish(progress, englishPool);
+
+    const parsed = parseInt(count, 10);
+
+    if (isNaN(parsed)) return progress;
+
+    const clamped = Math.max(DAILY_ENGLISH_MIN_COUNT, Math.min(DAILY_ENGLISH_MAX_COUNT, parsed));
+    const en = progress.dailyChallenge.english;
+
+    en.questionCount = clamped;
+
+    const pool = Array.isArray(englishPool)
+        ? englishPool
+        : (typeof englishDailyQuestions !== "undefined" ? englishDailyQuestions : []);
+
+    if (pool.length > 0 && en.attemptedIds.length === 0 && en.solvedIds.length === 0) {
+
+        en.questionIds = pickEnglishQuestionsBalanced(en.questionCount, en.usedPool, pool);
+
+    }
+
+    saveProgress(progress);
+
+    return progress;
+
+}
+
+function markDailyEnglishAttempt(progress, questionId, isCorrect) {
+
+    ensureDailyEnglish(progress);
+    const en = progress.dailyChallenge.english;
+
+    if (!en.attemptedIds.includes(questionId)) {
+
+        en.attemptedIds.push(questionId);
+
+    }
+
+    if (isCorrect && !en.solvedIds.includes(questionId)) {
+
+        en.solvedIds.push(questionId);
+
+    }
+
+    progress.lastStudy = new Date().toISOString();
+    saveProgress(progress);
+
+    return progress;
+
+}
+
+function resetDailyEnglishQuizProgress(progress) {
+
+    ensureDailyEnglish(progress);
+    const en = progress.dailyChallenge.english;
+
+    en.solvedIds = [];
+    en.attemptedIds = [];
+    saveProgress(progress);
+
+    return progress;
+
+}
+
+function getDailyEnglishRemainingIds(progress) {
+
+    const en = progress && progress.dailyChallenge && progress.dailyChallenge.english;
+    if (!en || !Array.isArray(en.questionIds)) return [];
+
+    const solvedSet = new Set(Array.isArray(en.solvedIds) ? en.solvedIds : []);
+    return en.questionIds.filter(id => !solvedSet.has(id));
+
+}
+
+function getDailyEnglishSolvedCount(progress) {
+
+    const en = progress && progress.dailyChallenge && progress.dailyChallenge.english;
+    if (!en || !Array.isArray(en.questionIds)) return 0;
+
+    const solvedSet = new Set(Array.isArray(en.solvedIds) ? en.solvedIds : []);
+    return en.questionIds.filter(id => solvedSet.has(id)).length;
+
+}
+
+function isDailyEnglishQuizComplete(progress) {
+
+    const en = progress && progress.dailyChallenge && progress.dailyChallenge.english;
+    if (!en || !Array.isArray(en.questionIds) || en.questionIds.length === 0) {
+
+        return false;
+
+    }
+
+    return getDailyEnglishRemainingIds(progress).length === 0;
+
+}
+
+function isDailyEnglishChecklistComplete(progress) {
+
+    const en = progress && progress.dailyChallenge && progress.dailyChallenge.english;
+    if (!en || !Array.isArray(en.checklistItems)) {
+
+        return false;
+
+    }
+
+    const checkedSet = new Set(Array.isArray(en.checkedIds) ? en.checkedIds : []);
+    return en.checklistItems.every(item => checkedSet.has(item.id));
+
+}
+
+function isDailyEnglishComplete(progress) {
+
+    return isDailyEnglishQuizComplete(progress) && isDailyEnglishChecklistComplete(progress);
+
+}
+
+function hasDailyEnglishAttempted(progress) {
+
+    const en = progress && progress.dailyChallenge && progress.dailyChallenge.english;
+    if (!en) return false;
+
+    const attempted = Array.isArray(en.attemptedIds) ? en.attemptedIds.length : 0;
+    const solved = Array.isArray(en.solvedIds) ? en.solvedIds.length : 0;
+    const checked = Array.isArray(en.checkedIds) ? en.checkedIds.length : 0;
+
+    return attempted > 0 || solved > 0 || checked > 0;
+
+}
+
+function toggleDailyEnglishChecklistItem(progress, itemId) {
+
+    ensureDailyEnglish(progress);
+    const en = progress.dailyChallenge.english;
+
+    if (en.checkedIds.includes(itemId)) {
+
+        en.checkedIds = en.checkedIds.filter(id => id !== itemId);
+
+    } else {
+
+        en.checkedIds.push(itemId);
+
+    }
+
+    progress.lastStudy = new Date().toISOString();
+    saveProgress(progress);
+
+    return progress;
+
+}
+
+function addDailyEnglishChecklistItem(progress, label) {
+
+    ensureDailyEnglish(progress);
+    const trimmed = String(label || "").trim();
+    if (!trimmed) return progress;
+
+    const en = progress.dailyChallenge.english;
+    const newId = "chk_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+    en.checklistItems.push({
+        id: newId,
+        label: trimmed
+    });
+
+    saveProgress(progress);
+
+    return progress;
+
+}
+
+function removeDailyEnglishChecklistItem(progress, itemId) {
+
+    ensureDailyEnglish(progress);
+    const en = progress.dailyChallenge.english;
+
+    en.checklistItems = en.checklistItems.filter(item => item.id !== itemId);
+    en.checkedIds = en.checkedIds.filter(id => id !== itemId);
 
     saveProgress(progress);
 
