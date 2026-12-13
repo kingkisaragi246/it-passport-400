@@ -1494,6 +1494,28 @@
     filter: brightness(1.05);
 }
 
+.dailyEnglishSubBlockDaily {
+    background: #f6f8ff;
+    border-color: #dce3fb;
+}
+
+.dailyEnglishDailyCount {
+    color: #3949ab;
+}
+
+.dailyEnglishDailyProgressBar {
+    background: linear-gradient(90deg, #5c6bc0, #3949ab);
+}
+
+.dailyEnglishDailyBtn {
+    background: linear-gradient(135deg, #3949ab, #5c6bc0);
+}
+
+.englishQuizCategoryBadge.daily {
+    background: #e8eaf6;
+    color: #283593;
+}
+
 .dailyEnglishChecklist {
     list-style: none;
     margin: 0 0 12px 0;
@@ -1761,4 +1783,193 @@
     font-size: 14px;
     color: #475569;
     line-height: 1.6;
+}
+
+
+/* ==========================
+   Game Mode Cards & Sound Toggle
+========================== */
+
+.dailyHeaderRight {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.homeSoundToggleBtn {
+    background: #fff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.homeSoundToggleBtn:hover {
+    background: #f1f5f9;
+}
+
+.homeSoundToggleBtn.muted {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.gameModeCard {
+    background: linear-gradient(135deg, #fff8f1, #ffffff);
+    border: 1.5px solid #ffe0b2;
+}
+
+.gameModeCard h3 {
+    color: #e65100;
+}
+
+.englishQuizComboPill {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff7043, #ff9800);
+    color: #fff;
+}
+
+
+/* ==========================
+   Daily Typing Section & Modal
+========================== */
+
+.dailyTypingSection {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed #d6e4f7;
+}
+
+.dailyTypingSubBlock {
+    background: #fffaf3;
+    border-color: #ffe0b2;
+}
+
+.dailyTypingCount {
+    color: #e65100;
+}
+
+.dailyTypingProgressBar {
+    background: linear-gradient(90deg, #ff9800, #f57c00);
+}
+
+.dailyTypingBtn {
+    background: linear-gradient(135deg, #ef6c00, #ff9800);
+}
+
+.typingPanel {
+    max-width: 640px;
+}
+
+.typingStatsRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 8px 12px;
+    background: #fff8ee;
+    border: 1px solid #ffe0b2;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #bf360c;
+}
+
+.typingPromptBox {
+    background: #1e293b;
+    color: #f8fafc;
+    border-radius: 14px;
+    padding: 20px 18px;
+    margin-bottom: 14px;
+    text-align: center;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.typingTargetText {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    word-break: break-word;
+    margin-bottom: 10px;
+}
+
+.typingCharDone {
+    color: #4ade80;
+}
+
+.typingCharCurrent {
+    color: #fde047;
+    background: rgba(253, 224, 71, 0.2);
+    border-bottom: 3px solid #fde047;
+    border-radius: 3px;
+    padding: 0 1px;
+}
+
+.typingCharRest {
+    color: #cbd5e1;
+}
+
+.typingMeaning {
+    font-size: 14px;
+    color: #e2e8f0;
+    margin: 0 0 6px 0;
+}
+
+.typingHint {
+    font-size: 12px;
+    color: #94a3b8;
+    margin: 0;
+}
+
+.typingSpeechRow {
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+}
+
+.typingInput {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 15px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .15s, background .15s;
+}
+
+.typingInput:focus {
+    border-color: #f57c00;
+    background: #fffdf9;
+}
+
+@keyframes typingShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+
+.typingInput.shake {
+    animation: typingShake 0.2s ease;
+    border-color: #d32f2f;
+    background: #fff5f5;
+}
+
+.typingGuideNote {
+    margin: 10px 0 0 0;
+    font-size: 12px;
+    color: #64748b;
+    text-align: center;
 }

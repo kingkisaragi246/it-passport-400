@@ -10,8 +10,8 @@
 
     <title>ITパスポート400</title>
 
-    <link rel="stylesheet" href="css/style.css?v=20261130">
-    <link rel="stylesheet" href="css/home.css?v=20261130">
+    <link rel="stylesheet" href="css/style.css?v=20261213">
+    <link rel="stylesheet" href="css/home.css?v=20261213">
 
 </head>
 
@@ -47,7 +47,10 @@
 
 <h3>📅 毎日の学習</h3>
 
+<div class="dailyHeaderRight">
+<button type="button" id="homeSoundToggleBtn" class="homeSoundToggleBtn" title="効果音 ON/OFF">🔊 効果音 ON</button>
 <span id="dailyChallengeStatus" class="dailyChallengeStatus"></span>
+</div>
 
 </div>
 
@@ -91,29 +94,59 @@ class="dailyQuestionCountInput">
 <div class="dailyEnglishSubBlock">
 
 <div class="dailyEnglishSubHeader">
-<span class="dailyEnglishSubTitle">① サイト内英語ミニ課題</span>
-<span id="dailyEnglishQuizStatus" class="dailyEnglishSubCount">0 / 5 問</span>
+<span class="dailyEnglishSubTitle">① 情報・IT英語ミニ課題</span>
+<span id="dailyEnglishItQuizStatus" class="dailyEnglishSubCount">0 / 5 問</span>
 </div>
 
 <div class="dailyChallengeProgressBarWrap">
-<div id="dailyEnglishProgressBar" class="dailyChallengeProgressBar dailyEnglishProgressBar"></div>
+<div id="dailyEnglishItProgressBar" class="dailyChallengeProgressBar dailyEnglishProgressBar"></div>
 </div>
 
-<p id="dailyEnglishQuizDesc" class="dailyChallengeDesc"></p>
+<p id="dailyEnglishItQuizDesc" class="dailyChallengeDesc"></p>
 
-<button id="dailyEnglishStartBtn" class="primaryButton dailyEnglishBtn">
-🇬🇧 英語ミニ課題を始める
+<button id="dailyEnglishItStartBtn" class="primaryButton dailyEnglishBtn">
+💻 情報・IT英語を始める
 </button>
 
 <div class="dailyQuestionCountSetting">
-<label for="dailyEnglishCountInput">1日の英語問題数：</label>
+<label for="dailyEnglishItCountInput">1日の問題数：</label>
 <input
 type="number"
-id="dailyEnglishCountInput"
+id="dailyEnglishItCountInput"
 min="1"
 max="20"
 class="dailyQuestionCountInput">
-<span>問（1〜20問・IT略語／IT現場／会話から出題）</span>
+<span>問（1〜20問・IT略語／IT現場フレーズから出題）</span>
+</div>
+
+</div>
+
+<div class="dailyEnglishSubBlock dailyEnglishSubBlockDaily">
+
+<div class="dailyEnglishSubHeader">
+<span class="dailyEnglishSubTitle">② 日常英語ミニ課題</span>
+<span id="dailyEnglishDailyQuizStatus" class="dailyEnglishSubCount dailyEnglishDailyCount">0 / 5 問</span>
+</div>
+
+<div class="dailyChallengeProgressBarWrap">
+<div id="dailyEnglishDailyProgressBar" class="dailyChallengeProgressBar dailyEnglishDailyProgressBar"></div>
+</div>
+
+<p id="dailyEnglishDailyQuizDesc" class="dailyChallengeDesc"></p>
+
+<button id="dailyEnglishDailyStartBtn" class="primaryButton dailyEnglishBtn dailyEnglishDailyBtn">
+💬 日常英語を始める
+</button>
+
+<div class="dailyQuestionCountSetting">
+<label for="dailyEnglishDailyCountInput">1日の問題数：</label>
+<input
+type="number"
+id="dailyEnglishDailyCountInput"
+min="1"
+max="20"
+class="dailyQuestionCountInput">
+<span>問（1〜20問・日常／仕事会話フレーズから出題）</span>
 </div>
 
 </div>
@@ -121,7 +154,7 @@ class="dailyQuestionCountInput">
 <div class="dailyEnglishSubBlock">
 
 <div class="dailyEnglishSubHeader">
-<span class="dailyEnglishSubTitle">② 外部学習チェックリスト</span>
+<span class="dailyEnglishSubTitle">③ 外部学習チェックリスト</span>
 <span id="dailyEnglishChecklistStatus" class="dailyEnglishSubCount">0 / 2 完了</span>
 </div>
 
@@ -138,6 +171,46 @@ maxlength="60">
 </div>
 
 <p class="dailyEnglishChecklistNote">※ チェック状態は毎日自動で未チェックにリセットされます（項目自体は翌日に引き継がれます）。</p>
+
+</div>
+
+</div>
+
+<!-- ⌨️ 今日のタイピング練習 -->
+<div class="dailyTypingSection" id="dailyTypingSection">
+
+<div class="dailyEnglishHeader">
+<h4>⌨️ 今日のタイピング練習</h4>
+<span id="dailyTypingOverallStatus" class="dailyEnglishBadge">未完了</span>
+</div>
+
+<div class="dailyEnglishSubBlock dailyTypingSubBlock">
+
+<div class="dailyEnglishSubHeader">
+<span class="dailyEnglishSubTitle">IT英単語・英語フレーズ タイピング</span>
+<span id="dailyTypingStatus" class="dailyEnglishSubCount dailyTypingCount">0 / 10 問</span>
+</div>
+
+<div class="dailyChallengeProgressBarWrap">
+<div id="dailyTypingProgressBar" class="dailyChallengeProgressBar dailyTypingProgressBar"></div>
+</div>
+
+<p id="dailyTypingDesc" class="dailyChallengeDesc"></p>
+
+<button id="dailyTypingStartBtn" class="primaryButton dailyEnglishBtn dailyTypingBtn">
+⌨️ タイピング練習を始める
+</button>
+
+<div class="dailyQuestionCountSetting">
+<label for="dailyTypingCountInput">1日の問題数：</label>
+<input
+type="number"
+id="dailyTypingCountInput"
+min="1"
+max="30"
+class="dailyQuestionCountInput">
+<span>問（1〜30問・IT英単語／IT現場／日常表現から出題）</span>
+</div>
 
 </div>
 
@@ -161,7 +234,7 @@ maxlength="60">
 
 <div class="calendarLegend">
 
-<span>◎ クリア（IT＋英語）</span>
+<span>◎ クリア（IT＋英語＋タイピング）</span>
 <span>✏️ 進行中</span>
 <span>△ 未クリア</span>
 <span>本日は青枠</span>
@@ -526,6 +599,30 @@ class="menuCard">
 
 </button>
 
+<button class="menuCard gameModeCard" id="timeAttackBtn">
+
+<h3>⏱️ 60秒タイムアタック</h3>
+
+<p id="timeAttackBestDesc">
+
+60秒間で何問解けるか挑戦！コンボで高得点
+
+</p>
+
+</button>
+
+<button class="menuCard gameModeCard" id="survivalBtn">
+
+<h3>💀 サバイバルモード</h3>
+
+<p id="survivalBestDesc">
+
+ライフ3（❤️❤️❤️）で限界まで連続挑戦！
+
+</p>
+
+</button>
+
 <button class="menuCard" id="analyticsBtn">
 
 <h3>📊 学習分析</h3>
@@ -587,42 +684,55 @@ class="menuCard">
 <div id="englishQuizModal" class="homeModalOverlay" style="display:none;">
 <div class="homeModalPanel englishQuizPanel">
 <div class="homeModalHeader">
-<h2>🇬🇧 今日の英語ミニ課題</h2>
+<h2 id="englishQuizModalTitle">🇬🇧 今日の英語ミニ課題</h2>
 <button id="englishQuizCloseBtn" class="homeModalClose">✕</button>
 </div>
 <div id="englishQuizBody" class="homeModalBody"></div>
 </div>
 </div>
 
+<!-- ⌨️ タイピング練習モーダル -->
+<div id="typingModal" class="homeModalOverlay" style="display:none;">
+<div class="homeModalPanel typingPanel">
+<div class="homeModalHeader">
+<h2>⌨️ 今日のタイピング練習</h2>
+<button id="typingCloseBtn" class="homeModalClose">✕</button>
+</div>
+<div id="typingBody" class="homeModalBody"></div>
+</div>
+</div>
+
 </main>
 
-<script src="data/security.js?v=20261130"></script>
-<script src="data/network.js?v=20261130"></script>
-<script src="data/database.js?v=20261130"></script>
-<script src="data/strategy.js?v=20261130"></script>
-<script src="data/projectManagement.js?v=20261130"></script>
-<script src="data/systemDevelopment.js?v=20261130"></script>
-<script src="data/systemHardware.js?v=20261130"></script>
-<script src="data/law.js?v=20261130"></script>
-<script src="data/serviceManagement.js?v=20261130"></script>
-<script src="data/aiCloud.js?v=20261130"></script>
-<script src="data/review.js?v=20261130"></script>
-<script src="data/calculation.js?v=20261130"></script>
-<script src="data/latestTrend.js?v=20261130"></script>
-<script src="data/businessDesign.js?v=20261130"></script>
-<script src="data/englishDaily.js?v=20261130"></script>
+<script src="data/security.js?v=20261213"></script>
+<script src="data/network.js?v=20261213"></script>
+<script src="data/database.js?v=20261213"></script>
+<script src="data/strategy.js?v=20261213"></script>
+<script src="data/projectManagement.js?v=20261213"></script>
+<script src="data/systemDevelopment.js?v=20261213"></script>
+<script src="data/systemHardware.js?v=20261213"></script>
+<script src="data/law.js?v=20261213"></script>
+<script src="data/serviceManagement.js?v=20261213"></script>
+<script src="data/aiCloud.js?v=20261213"></script>
+<script src="data/review.js?v=20261213"></script>
+<script src="data/calculation.js?v=20261213"></script>
+<script src="data/latestTrend.js?v=20261213"></script>
+<script src="data/businessDesign.js?v=20261213"></script>
+<script src="data/englishDaily.js?v=20261213"></script>
+<script src="data/typingDaily.js?v=20261213"></script>
 
-<script src="js/questions.js?v=20261130"></script>
+<script src="js/questions.js?v=20261213"></script>
 
-<script src="js/storage.js?v=20261130"></script>
+<script src="js/storage.js?v=20261213"></script>
 
 <!-- クラウド同期（複数端末で共有する場合に使用） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/firebaseConfig.js?v=20261130"></script>
-<script src="js/sync.js?v=20261130"></script>
+<script src="js/firebaseConfig.js?v=20261213"></script>
+<script src="js/sync.js?v=20261213"></script>
+<script src="js/gameFx.js?v=20261213"></script>
 
-<script src="js/home.js?v=20261130"></script>
+<script src="js/home.js?v=20261213"></script>
 
 </body>
 

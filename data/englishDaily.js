@@ -1,15 +1,30 @@
 // ===============================
-// 毎日の英語ミニ課題データ（全60問）
-// 3ジャンル × 各20問：
-//  1. IT略語×英単語
-//  2. IT現場フレーズ
-//  3. 日常・仕事会話フレーズ
+// 毎日の英語ミニ課題データ（全80問）
+// 2トラック × 各40問（4ジャンル × 各20問）：
+//  [it]    1. IT略語×英単語
+//          2. IT現場フレーズ
+//  [daily] 3. 日常・仕事会話フレーズ
+//          4. 日常英会話・基本表現
 // ===============================
+
+const ENGLISH_DAILY_TRACKS = {
+    it: {
+        key: "it",
+        label: "情報・IT英語",
+        categories: ["IT略語×英単語", "IT現場フレーズ"]
+    },
+    daily: {
+        key: "daily",
+        label: "日常英語",
+        categories: ["日常・仕事会話フレーズ", "日常英会話・基本表現"]
+    }
+};
 
 const ENGLISH_DAILY_CATEGORIES = [
     "IT略語×英単語",
     "IT現場フレーズ",
-    "日常・仕事会話フレーズ"
+    "日常・仕事会話フレーズ",
+    "日常英会話・基本表現"
 ];
 
 const englishDailyQuestions = [
@@ -18,6 +33,7 @@ const englishDailyQuestions = [
     // ===============================
     {
         id: "en_001",
+        track: "it",
         category: "IT略語×英単語",
         question: "「NDA」は何の略で、どんな意味ですか？",
         speechText: "Non-Disclosure Agreement",
@@ -32,6 +48,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_002",
+        track: "it",
         category: "IT略語×英単語",
         question: "「SLA」は何の略で、どんな意味ですか？",
         speechText: "Service Level Agreement",
@@ -46,6 +63,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_003",
+        track: "it",
         category: "IT略語×英単語",
         question: "「ROI」は何の略で、どんな意味ですか？",
         speechText: "Return on Investment",
@@ -60,6 +78,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_004",
+        track: "it",
         category: "IT略語×英単語",
         question: "「KPI」は何の略で、どんな意味ですか？",
         speechText: "Key Performance Indicator",
@@ -74,6 +93,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_005",
+        track: "it",
         category: "IT略語×英単語",
         question: "「SaaS」は何の略で、どんな意味ですか？",
         speechText: "Software as a Service",
@@ -88,6 +108,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_006",
+        track: "it",
         category: "IT略語×英単語",
         question: "「API」は何の略で、どんな意味ですか？",
         speechText: "Application Programming Interface",
@@ -102,6 +123,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_007",
+        track: "it",
         category: "IT略語×英単語",
         question: "「MVP」はIT開発の文脈では何の略ですか？",
         speechText: "Minimum Viable Product",
@@ -116,6 +138,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_008",
+        track: "it",
         category: "IT略語×英単語",
         question: "「PoC」は何の略で、どんな意味ですか？",
         speechText: "Proof of Concept",
@@ -130,6 +153,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_009",
+        track: "it",
         category: "IT略語×英単語",
         question: "「UX」は何の略で、どんな意味ですか？",
         speechText: "User Experience",
@@ -144,6 +168,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_010",
+        track: "it",
         category: "IT略語×英単語",
         question: "「UI」は何の略で、どんな意味ですか？",
         speechText: "User Interface",
@@ -158,6 +183,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_011",
+        track: "it",
         category: "IT略語×英単語",
         question: "「CRM」は何の略で、どんな意味ですか？",
         speechText: "Customer Relationship Management",
@@ -172,6 +198,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_012",
+        track: "it",
         category: "IT略語×英単語",
         question: "「ERP」は何の略で、どんな意味ですか？",
         speechText: "Enterprise Resource Planning",
@@ -186,6 +213,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_013",
+        track: "it",
         category: "IT略語×英単語",
         question: "「B2B」は何の略で、どんな取引形態ですか？",
         speechText: "Business to Business",
@@ -200,6 +228,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_014",
+        track: "it",
         category: "IT略語×英単語",
         question: "「FAQ」は何の略で、どんな意味ですか？",
         speechText: "Frequently Asked Questions",
@@ -214,6 +243,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_015",
+        track: "it",
         category: "IT略語×英単語",
         question: "「URL」は何の略で、どんな意味ですか？",
         speechText: "Uniform Resource Locator",
@@ -228,6 +258,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_016",
+        track: "it",
         category: "IT略語×英単語",
         question: "「OS」は何の略で、どんな意味ですか？",
         speechText: "Operating System",
@@ -242,6 +273,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_017",
+        track: "it",
         category: "IT略語×英単語",
         question: "「IoT」は何の略で、どんな意味ですか？",
         speechText: "Internet of Things",
@@ -256,6 +288,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_018",
+        track: "it",
         category: "IT略語×英単語",
         question: "「VPN」は何の略で、どんな意味ですか？",
         speechText: "Virtual Private Network",
@@ -270,6 +303,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_019",
+        track: "it",
         category: "IT略語×英単語",
         question: "「MFA」は何の略で、どんな意味ですか？",
         speechText: "Multi-Factor Authentication",
@@ -284,6 +318,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_020",
+        track: "it",
         category: "IT略語×英単語",
         question: "「BCP」は何の略で、どんな意味ですか？",
         speechText: "Business Continuity Plan",
@@ -302,6 +337,7 @@ const englishDailyQuestions = [
     // ===============================
     {
         id: "en_021",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「We will deploy the new version tonight.」の意味はどれですか？",
         speechText: "We will deploy the new version tonight.",
@@ -316,6 +352,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_022",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Let's roll back to the previous version.」の意味はどれですか？",
         speechText: "Let's roll back to the previous version.",
@@ -330,6 +367,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_023",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「The deadline is next Friday.」の意味はどれですか？",
         speechText: "The deadline is next Friday.",
@@ -344,6 +382,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_024",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Please back up your data before updating.」の意味はどれですか？",
         speechText: "Please back up your data before updating.",
@@ -358,6 +397,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_025",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「We found the root cause of the issue.」の意味はどれですか？",
         speechText: "We found the root cause of the issue.",
@@ -372,6 +412,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_026",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Access denied.」と画面に表示されたときの意味はどれですか？",
         speechText: "Access denied.",
@@ -386,6 +427,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_027",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Can you reproduce the bug?」の意味はどれですか？",
         speechText: "Can you reproduce the bug?",
@@ -400,6 +442,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_028",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「The server is currently down for maintenance.」の意味はどれですか？",
         speechText: "The server is currently down for maintenance.",
@@ -414,6 +457,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_029",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「This feature is out of scope.」の意味はどれですか？",
         speechText: "This feature is out of scope.",
@@ -428,6 +472,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_030",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Could you review my pull request?」の意味はどれですか？",
         speechText: "Could you review my pull request?",
@@ -442,6 +487,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_031",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Please clear your browser cache.」の意味はどれですか？",
         speechText: "Please clear your browser cache.",
@@ -456,6 +502,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_032",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「We need to fix this bug as soon as possible.」の意味はどれですか？",
         speechText: "We need to fix this bug as soon as possible.",
@@ -470,6 +517,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_033",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Please check the error log.」の意味はどれですか？",
         speechText: "Please check the error log.",
@@ -484,6 +532,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_034",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「This password is invalid.」の意味はどれですか？",
         speechText: "This password is invalid.",
@@ -498,6 +547,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_035",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Let's troubleshoot the network issue.」の意味はどれですか？",
         speechText: "Let's troubleshoot the network issue.",
@@ -512,6 +562,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_036",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Could you share your screen?」の意味はどれですか？",
         speechText: "Could you share your screen?",
@@ -526,6 +577,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_037",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「I'll send you the meeting minutes later.」の意味はどれですか？",
         speechText: "I'll send you the meeting minutes later.",
@@ -540,6 +592,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_038",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「The system is now up and running.」の意味はどれですか？",
         speechText: "The system is now up and running.",
@@ -554,6 +607,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_039",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「We received a feature request from a user.」の意味はどれですか？",
         speechText: "We received a feature request from a user.",
@@ -568,6 +622,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_040",
+        track: "it",
         category: "IT現場フレーズ",
         question: "「Please update to the latest version.」の意味はどれですか？",
         speechText: "Please update to the latest version.",
@@ -586,6 +641,7 @@ const englishDailyQuestions = [
     // ===============================
     {
         id: "en_041",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Sounds good!」はどういうときに使いますか？",
         speechText: "Sounds good!",
@@ -600,6 +656,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_042",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Let me check.」の意味はどれですか？",
         speechText: "Let me check.",
@@ -614,6 +671,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_043",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「I'll get back to you soon.」の意味はどれですか？",
         speechText: "I'll get back to you soon.",
@@ -628,6 +686,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_044",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Thanks in advance.」の意味はどれですか？",
         speechText: "Thanks in advance.",
@@ -642,6 +701,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_045",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Sorry for the delay.」の意味はどれですか？",
         speechText: "Sorry for the delay.",
@@ -656,6 +716,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_046",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「That makes sense.」の意味はどれですか？",
         speechText: "That makes sense.",
@@ -670,6 +731,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_047",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Feel free to ask me anytime.」の意味はどれですか？",
         speechText: "Feel free to ask me anytime.",
@@ -684,6 +746,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_048",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「That works for me.」の意味はどれですか？",
         speechText: "That works for me.",
@@ -698,6 +761,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_049",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「I'm on it.」の意味はどれですか？",
         speechText: "I'm on it.",
@@ -712,6 +776,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_050",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Keep me posted.」の意味はどれですか？",
         speechText: "Keep me posted.",
@@ -726,6 +791,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_051",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Let's wrap up the meeting.」の意味はどれですか？",
         speechText: "Let's wrap up the meeting.",
@@ -740,6 +806,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_052",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Good catch!」はどういうときに使いますか？",
         speechText: "Good catch!",
@@ -754,6 +821,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_053",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「No worries.」の意味はどれですか？",
         speechText: "No worries.",
@@ -768,6 +836,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_054",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Take your time.」の意味はどれですか？",
         speechText: "Take your time.",
@@ -782,6 +851,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_055",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「I'll look into it.」の意味はどれですか？",
         speechText: "I'll look into it.",
@@ -796,6 +866,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_056",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Just a quick question.」の意味はどれですか？",
         speechText: "Just a quick question.",
@@ -810,6 +881,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_057",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Could you clarify that?」の意味はどれですか？",
         speechText: "Could you clarify that?",
@@ -824,6 +896,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_058",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Let's touch base tomorrow.」の意味はどれですか？",
         speechText: "Let's touch base tomorrow.",
@@ -838,6 +911,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_059",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Long story short, we finished on time.」の意味はどれですか？",
         speechText: "Long story short, we finished on time.",
@@ -852,6 +926,7 @@ const englishDailyQuestions = [
     },
     {
         id: "en_060",
+        track: "daily",
         category: "日常・仕事会話フレーズ",
         question: "「Could you share the file with me?」の意味はどれですか？",
         speechText: "Could you share the file with me?",
@@ -863,5 +938,309 @@ const englishDailyQuestions = [
         ],
         answer: 0,
         explanation: "share A with B で「AをBと共有する」。Cloud Drive などで資料を送ってもらうときの基本表現です。"
+    },
+
+    // ===============================
+    // 4. 日常英会話・基本表現（20問）
+    // ===============================
+    {
+        id: "en_061",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「How's it going?」はどういう意味のあいさつですか？",
+        speechText: "How's it going?",
+        choices: [
+            "調子はどう？（元気？）",
+            "どこへ行くところですか？",
+            "どうやってそこへ行きますか？",
+            "何時に出発しますか？"
+        ],
+        answer: 0,
+        explanation: "How is it going? の短縮形で、「最近どう？」「調子はどう？」と親しい相手や同僚に気軽に聞く定番のあいさつです。"
+    },
+    {
+        id: "en_062",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「I'm just looking, thank you.」はどんな場面で使いますか？",
+        speechText: "I'm just looking, thank you.",
+        choices: [
+            "お店で店員に声をかけられたとき「見ているだけです、ありがとう」と伝えるとき",
+            "探し物が見つかったときに店員へ報告するとき",
+            "商品を試着したいと頼むとき",
+            "お会計をお願いするとき"
+        ],
+        answer: 0,
+        explanation: "just は「ただ〜だけ」。お店で May I help you?（何かお探しですか？）と聞かれたときに、丁寧に「見ているだけです」と返す定番表現です。"
+    },
+    {
+        id: "en_063",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「Could you speak a little slower?」の意味はどれですか？",
+        speechText: "Could you speak a little slower?",
+        choices: [
+            "もう少しゆっくり話していただけますか？",
+            "もう少し大きな声で話していただけますか？",
+            "もう少し短い言葉で話していただけますか？",
+            "もう少し小さい声で話していただけますか？"
+        ],
+        answer: 0,
+        explanation: "a little slower は「少しだけゆっくり」。英会話で相手の話すスピードが速いときにとても役立つ丁寧なお願い表現です。"
+    },
+    {
+        id: "en_064",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「What do you mean by that?」の意味はどれですか？",
+        speechText: "What do you mean by that?",
+        choices: [
+            "それはどういう意味ですか？",
+            "それは誰が言ったのですか？",
+            "それはいつ決まったのですか？",
+            "それはどこで買ったのですか？"
+        ],
+        answer: 0,
+        explanation: "mean は「〜を意味する」。相手の発言の意図や意味を聞き返したいときに使える自然な表現です。"
+    },
+    {
+        id: "en_065",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「I'm looking forward to the weekend.」の意味はどれですか？",
+        speechText: "I'm looking forward to the weekend.",
+        choices: [
+            "週末を楽しみにしています。",
+            "週末の予定を忘れていました。",
+            "週末は仕事で忙しくなりそうです。",
+            "週末の天気を心配しています。"
+        ],
+        answer: 0,
+        explanation: "look forward to + 名詞 / 動詞ing で「〜を楽しみにしている」。日常会話でもメールでも非常によく使われます。"
+    },
+    {
+        id: "en_066",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「Excuse me, how do I get to the station?」の意味はどれですか？",
+        speechText: "Excuse me, how do I get to the station?",
+        choices: [
+            "すみません、駅にはどうやって行けばいいですか？",
+            "すみません、駅まであと何分かかりますか？",
+            "すみません、次の電車は何時ですか？",
+            "すみません、ここは駅ですか？"
+        ],
+        answer: 0,
+        explanation: "how do I get to 〜? は「〜へはどうやって行きますか？」と道を尋ねるときの定番フレーズです。"
+    },
+    {
+        id: "en_067",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「Can I have the check, please?」はどんな場面で使いますか？",
+        speechText: "Can I have the check, please?",
+        choices: [
+            "レストランなどでお会計（伝票）をお願いするとき",
+            "おすすめメニューを教えてほしいとき",
+            "お水のおかわりをお願いするとき",
+            "席を予約したいとき"
+        ],
+        answer: 0,
+        explanation: "check（または bill）は「お会計・勘定書き」。食事が終わって支払いをしたいときに使う表現です。"
+    },
+    {
+        id: "en_068",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「It's up to you.」の意味はどれですか？",
+        speechText: "It's up to you.",
+        choices: [
+            "あなた次第です（お任せします）。",
+            "あなたのおかげです。",
+            "あなたの後ろにあります。",
+            "あなたが正しいです。"
+        ],
+        answer: 0,
+        explanation: "be up to + 人 で「〜次第である・〜が決めること」。ランチのお店選びなどで「任せるよ」と答えるときに使えます。"
+    },
+    {
+        id: "en_069",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「I didn't catch that.」の意味はどれですか？",
+        speechText: "I didn't catch that.",
+        choices: [
+            "すみません、今の言葉が聞き取れませんでした。",
+            "ボールを受け取れませんでした。",
+            "電車に間に合いませんでした。",
+            "そのニュースを知りませんでした。"
+        ],
+        answer: 0,
+        explanation: "catch には「（言葉を）聞き取る・理解する」という意味もあります。相手の話が聞き取れなかったときの自然な聞き返しです。"
+    },
+    {
+        id: "en_070",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「I'm running late.」の意味はどれですか？",
+        speechText: "I'm running late.",
+        choices: [
+            "少し遅れそうです（遅刻しそうです）。",
+            "毎日ジョギングをしています。",
+            "とても早く到着しました。",
+            "今すぐ帰り支度をします。"
+        ],
+        answer: 0,
+        explanation: "run late で「予定より遅れる」。待ち合わせに少し遅れそうなときに I'm running a few minutes late.（数分遅れます）のように使います。"
+    },
+    {
+        id: "en_071",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「Thank you for having me.」はどんなときに使いますか？",
+        speechText: "Thank you for having me.",
+        choices: [
+            "誰かの家や食事・集まりに招かれたあとのお礼として",
+            "プレゼントを受け取ったときのお礼として",
+            "荷物を運んでもらったときのお礼として",
+            "道案内をしてもらったときのお礼として"
+        ],
+        answer: 0,
+        explanation: "have + 人 には「（客として）招く・もてなす」という意味があり、「お招きいただきありがとうございます」という丁寧なお礼になります。"
+    },
+    {
+        id: "en_072",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「It looks like it's going to rain.」の意味はどれですか？",
+        speechText: "It looks like it's going to rain.",
+        choices: [
+            "雨が降りそうですね。",
+            "さっき雨がやみましたね。",
+            "とてもきれいな青空ですね。",
+            "傘を忘れてしまいました。"
+        ],
+        answer: 0,
+        explanation: "It looks like 〜 は「〜のようだ・〜になりそうだ」。天気の話題でよく使う便利な表現です。"
+    },
+    {
+        id: "en_073",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「I'm not feeling well today.」の意味はどれですか？",
+        speechText: "I'm not feeling well today.",
+        choices: [
+            "今日はあまり体調が良くありません。",
+            "今日はとても気分がいいです。",
+            "今日は食欲がすごいあります。",
+            "今日はよく眠れました。"
+        ],
+        answer: 0,
+        explanation: "feel well で「体調が良い・気分が良い」。I'm not feeling well. は具合が悪いことを伝えるときの定番表現です。"
+    },
+    {
+        id: "en_074",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「Make yourself at home.」の意味はどれですか？",
+        speechText: "Make yourself at home.",
+        choices: [
+            "どうぞ自分の家のようにくつろいでください。",
+            "早く家に帰ってください。",
+            "部屋の掃除を手伝ってください。",
+            "家の鍵を閉めてください。"
+        ],
+        answer: 0,
+        explanation: "自宅にいるような気分にさせる＝「どうぞ楽にしてください・おくつろぎください」というおもてなしのフレーズです。"
+    },
+    {
+        id: "en_075",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「Let's call it a day.」の意味はどれですか？",
+        speechText: "Let's call it a day.",
+        choices: [
+            "今日はこのくらいで終わりにしましょう。",
+            "今日の日付を確認しましょう。",
+            "明日もう一度電話しましょう。",
+            "一日中がんばりましょう。"
+        ],
+        answer: 0,
+        explanation: "call it a day は「今日の作業・勉強をここまでにする」という定番イディオムです。"
+    },
+    {
+        id: "en_076",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「That reminds me...」はどういうときに使いますか？",
+        speechText: "That reminds me...",
+        choices: [
+            "「そういえば思い出したんだけど…」と話を切り出すとき",
+            "「それはもう忘れてください」と伝えるとき",
+            "「とても懐かしい写真ですね」と褒めるとき",
+            "「明日の朝起こしてください」と頼むとき"
+        ],
+        answer: 0,
+        explanation: "remind は「思い出させる」。相手の言葉で別のことを思い出したときに「それで思い出したけど…」と自然に話題をつなげます。"
+    },
+    {
+        id: "en_077",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「I'll take the same thing.」はどんな場面で使いますか？",
+        speechText: "I'll take the same thing.",
+        choices: [
+            "カフェやレストランで「私も同じものをください」と注文するとき",
+            "お店で返品をお願いするとき",
+            "同じ道を通って帰るとき",
+            "同じ映画を2回見るとき"
+        ],
+        answer: 0,
+        explanation: "take は注文で「〜にする」の意味で使われます。前の人と同じメニューを頼むときにとても便利です。"
+    },
+    {
+        id: "en_078",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「Take care!」はどういう意味のあいさつですか？",
+        speechText: "Take care!",
+        choices: [
+            "気をつけてね！／じゃあまたね！（別れ際のあいさつ）",
+            "しっかり見張っていてください！",
+            "すぐに病院へ行ってください！",
+            "荷物を大切に運んでください！"
+        ],
+        answer: 0,
+        explanation: "別れ際に「体や安全に気をつけてね」「またね」と温かく送り出すときによく使う表現です。"
+    },
+    {
+        id: "en_079",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「I'm used to waking up early.」の意味はどれですか？",
+        speechText: "I'm used to waking up early.",
+        choices: [
+            "早起きには慣れています。",
+            "以前はよく早起きしていました。",
+            "早起きするのがとても苦手です。",
+            "明日だけ早起きする予定です。"
+        ],
+        answer: 0,
+        explanation: "be used to + 動詞ing / 名詞 で「〜に慣れている」。used to + 動詞の原形（以前は〜していた）との違いも重要な中学・高校英文法です。"
+    },
+    {
+        id: "en_080",
+        track: "daily",
+        category: "日常英会話・基本表現",
+        question: "「Have a great weekend!」の意味はどれですか？",
+        speechText: "Have a great weekend!",
+        choices: [
+            "よい週末をお過ごしください！",
+            "週末はどこへ旅行しますか？",
+            "週末はとても楽しかったです！",
+            "週末まで仕事を続けましょう！"
+        ],
+        answer: 0,
+        explanation: "金曜日の帰り際などに「よい週末を！」と声をかける、日常・職場のどちらでも使える定番のあいさつです。"
     }
 ];

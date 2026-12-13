@@ -1060,3 +1060,113 @@
     background:#e2e8f0;
 
 }
+
+
+/* ==========================
+   Game HUD & Combo Styles
+========================== */
+
+.studyGameHud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: #f8fbff;
+    border: 1px solid #e1ecf9;
+    border-radius: 12px;
+}
+
+.studyHudLeft {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.comboBadge,
+.bestComboBadge,
+.survivalLivesBadge,
+.timeAttackTimerBadge,
+.timeAttackScoreBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 5px 11px;
+    border-radius: 999px;
+}
+
+.comboBadge {
+    background: #eef2f6;
+    color: #475569;
+    transition: transform .15s, background .2s, color .2s;
+}
+
+.comboBadge.hot {
+    background: linear-gradient(135deg, #ff7043, #ff9800);
+    color: #fff;
+    transform: scale(1.05);
+}
+
+.comboBadge.superHot {
+    background: linear-gradient(135deg, #d81b60, #ff6f00);
+    color: #fff;
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(216, 27, 96, 0.28);
+}
+
+.bestComboBadge {
+    background: #fff8e1;
+    color: #b26a00;
+    border: 1px solid #ffe082;
+}
+
+.survivalLivesBadge {
+    background: #ffebee;
+    color: #c62828;
+    border: 1px solid #ffcdd2;
+    letter-spacing: 2px;
+}
+
+.timeAttackTimerBadge {
+    background: #e3f2fd;
+    color: #0d47a1;
+    border: 1px solid #bbdefb;
+}
+
+.timeAttackTimerBadge.urgent {
+    background: #ffebee;
+    color: #c62828;
+    border-color: #ef9a9a;
+}
+
+.timeAttackScoreBadge {
+    background: #e8f5e9;
+    color: #1b5e20;
+    border: 1px solid #c8e6c9;
+}
+
+.soundToggleBtn {
+    background: #fff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.soundToggleBtn:hover {
+    background: #f1f5f9;
+}
+
+.soundToggleBtn.muted {
+    background: #f1f5f9;
+    color: #64748b;
+}

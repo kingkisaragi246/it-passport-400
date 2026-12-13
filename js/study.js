@@ -236,6 +236,19 @@ switch(studyMode){
 
         break;
 
+    case "timeAttack":
+
+        const quickPool = questions.filter(q => !q.isScenario);
+        studyQuestions = quickPool.length >= 20 ? [...quickPool] : [...questions];
+
+        break;
+
+    case "survival":
+
+        studyQuestions = [...questions];
+
+        break;
+
     case "scenario":
 
         studyQuestions = questions.filter(q =>
@@ -336,6 +349,8 @@ switch(studyMode){
 }
 
 const isExamMode = studyMode === "exam";
+const isTimeAttackMode = studyMode === "timeAttack";
+const isSurvivalMode = studyMode === "survival";
 
 let examAnswers = isExamMode ? [] : null;
 
@@ -413,6 +428,16 @@ let sessionAnswered = 0;
 
 let isCurrentQuestionAnswered = false;
 let currentQuestionAnswerCorrect = false;
+
+// ゲーム要素の状態
+let sessionCombo = 0;
+let questionShownAt = Date.now();
+let timeAttackRemainingSec = 60;
+let timeAttackScore = 0;
+let timeAttackTimerId = null;
+let timeAttackFinished = false;
+let survivalLives = 3;
+const SURVIVAL_MAX_LIVES = 3;
 
 // ===============================
 // Elements
@@ -501,6 +526,133 @@ document.getElementById("dailyRetryBtn");
 
 const dailyHomeBtn =
 document.getElementById("dailyHomeBtn");
+
+const comboBadgeEl = document.getElementById("comboBadge");
+const bestComboBadgeEl = document.getElementById("bestComboBadge");
+const survivalLivesBadgeEl = document.getElementById("survivalLivesBadge");
+const timeAttackTimerBadgeEl = document.getElementById("timeAttackTimerBadge");
+const timeAttackScoreBadgeEl = document.getElementById("timeAttackScoreBadge");
+const soundToggleBtnEl = document.getElementById("soundToggleBtn");
+
+function updateSoundToggleUI() {
+    if (!soundToggleBtnEl || typeof GameFX === "undefined") return;
+    const muted = GameFX.isMuted();
+    soundToggleBtnEl.textContent = muted ? "🔇 効果音 OFF" : "🔊 効果音 ON";
+    soundToggleBtnEl.classList.toggle("muted", muted);
+}
+
+if (soundToggleBtnEl && typeof GameFX !== "undefined") {
+    updateSoundToggleUI();
+    soundToggleBtnEl.onclick = () => {
+        GameFX.toggleMute();
+        updateSoundToggleUI();
+    };
+}
+
+function updateGameHudUI() {
+    if (comboBadgeEl) {
+        comboBadgeEl.textContent = `🔥 ${sessionCombo} COMBO`;
+        comboBadgeEl.classList.toggle("hot", sessionCombo >= 3 && sessionCombo < 5);
+        comboBadgeEl.classList.toggle("superHot", sessionCombo >= 5);
+    }
+
+    if (bestComboBadgeEl) {
+        const best = (progress.gameStats && typeof progress.gameStats.bestCombo === "number")
+            ? progress.gameStats.bestCombo
+            : 0;
+        bestComboBadgeEl.textContent = `🏆 BEST: ${best}`;
+    }
+
+    if (isSurvivalMode && survivalLivesBadgeEl) {
+        survivalLivesBadgeEl.style.display = "inline-flex";
+        const hearts = "❤️".repeat(Math.max(0, survivalLives)) + "🤍".repeat(Math.max(0, SURVIVAL_MAX_LIVES - survivalLives));
+        survivalLivesBadgeEl.textContent = hearts;
+    }
+
+    if (isTimeAttackMode) {
+        if (timeAttackTimerBadgeEl) {
+            timeAttackTimerBadgeEl.style.display = "inline-flex";
+            timeAttackTimerBadgeEl.textContent = `⏱ ${timeAttackRemainingSec}秒`;
+            timeAttackTimerBadgeEl.classList.toggle("urgent", timeAttackRemainingSec <= 10);
+        }
+        if (timeAttackScoreBadgeEl) {
+            timeAttackScoreBadgeEl.style.display = "inline-flex";
+            timeAttackScoreBadgeEl.textContent = `⭐ ${timeAttackScore} pt`;
+        }
+    }
+}
+
+function finishTimeAttack() {
+    if (timeAttackFinished) return;
+    timeAttackFinished = true;
+    if (timeAttackTimerId) {
+        clearInterval(timeAttackTimerId);
+        timeAttackTimerId = null;
+    }
+
+    const isNewRecord = typeof updateTimeAttackRecord === "function"
+        ? updateTimeAttackRecord(progress, timeAttackScore, sessionCorrect)
+        : false;
+
+    if (typeof GameFX !== "undefined") {
+        GameFX.playFanfare();
+        if (sessionCorrect > 0) {
+            GameFX.launchConfetti(60);
+        }
+    }
+
+    progress.correct = correctCount;
+    progress.totalAnswered = totalAnswered;
+    saveProgress(progress);
+
+    const bestScore = (progress.gameStats && progress.gameStats.timeAttackBestScore) || timeAttackScore;
+    alert(
+        `⏱ タイムアップ！（60秒タイムアタック）\n\n` +
+        `スコア：${timeAttackScore} pt${isNewRecord ? " 🎉 NEW RECORD!" : ""}\n` +
+        `正解数：${sessionCorrect} / ${sessionAnswered} 問\n` +
+        `自己ベスト：${bestScore} pt`
+    );
+
+    location.href = "../index.html";
+}
+
+function finishSurvival() {
+    const isNewRecord = typeof updateSurvivalRecord === "function"
+        ? updateSurvivalRecord(progress, sessionCorrect)
+        : false;
+
+    if (typeof GameFX !== "undefined") {
+        if (sessionCorrect >= 5) {
+            GameFX.playFanfare();
+            GameFX.launchConfetti(55);
+        }
+    }
+
+    progress.correct = correctCount;
+    progress.totalAnswered = totalAnswered;
+    saveProgress(progress);
+
+    const bestCount = (progress.gameStats && progress.gameStats.survivalBestCount) || sessionCorrect;
+    alert(
+        `💀 ゲームオーバー！（サバイバルモード）\n\n` +
+        `突破数：${sessionCorrect} 問${isNewRecord ? " 🎉 NEW RECORD!" : ""}\n` +
+        `自己ベスト：${bestCount} 問`
+    );
+
+    location.href = "../index.html";
+}
+
+if (isTimeAttackMode) {
+    timeAttackTimerId = setInterval(() => {
+        timeAttackRemainingSec = Math.max(0, timeAttackRemainingSec - 1);
+        updateGameHudUI();
+        if (timeAttackRemainingSec <= 0) {
+            finishTimeAttack();
+        }
+    }, 1000);
+}
+
+updateGameHudUI();
 
 // ===============================
 // Initialize
@@ -739,6 +891,7 @@ function showQuestion(){
 
     isCurrentQuestionAnswered = false;
     currentQuestionAnswerCorrect = false;
+    questionShownAt = Date.now();
 
     if (nextBtn) {
 
@@ -816,16 +969,52 @@ function answer(index){
     sessionAnswered++;
     totalAnswered++;
 
+    const elapsedSec = (Date.now() - questionShownAt) / 1000;
+
     if(isCorrect){
 
         sessionCorrect++;
         correctCount++;
+        sessionCombo++;
+
+        if (typeof updateBestCombo === "function") {
+            updateBestCombo(progress, sessionCombo);
+        }
+
+        if (isTimeAttackMode) {
+            const speedBonus = elapsedSec <= 5 ? 50 : (elapsedSec <= 10 ? 20 : 0);
+            const comboBonus = Math.min(sessionCombo - 1, 10) * 20;
+            timeAttackScore += 100 + comboBonus + speedBonus;
+        }
+
+        if (typeof GameFX !== "undefined") {
+            GameFX.playCorrect(sessionCombo);
+            if (sessionCombo >= 3) {
+                GameFX.showFloatingBadge(`🔥 ${sessionCombo} COMBO!`, "combo");
+            } else if (elapsedSec <= 5) {
+                GameFX.showFloatingBadge("⚡ LIGHTNING!", "speed");
+            }
+            if (sessionCombo > 0 && sessionCombo % 5 === 0) {
+                GameFX.launchConfetti(35);
+            }
+        }
 
         result.className = "result correct";
 
-        resultTitle.textContent = `⭕ 正解！　正解は【${correctLabel}】です`;
+        resultTitle.textContent = `⭕ 正解！　正解は【${correctLabel}】です` +
+            (sessionCombo >= 2 ? `（🔥 ${sessionCombo}連続！）` : "");
 
     }else{
+
+        sessionCombo = 0;
+
+        if (isSurvivalMode) {
+            survivalLives = Math.max(0, survivalLives - 1);
+        }
+
+        if (typeof GameFX !== "undefined") {
+            GameFX.playWrong();
+        }
 
         if(!progress.weakQuestions.includes(q.id)){
 
@@ -838,6 +1027,8 @@ function answer(index){
         resultTitle.textContent = `❌ 不正解…　正解は【${correctLabel}】でした`;
 
     }
+
+    updateGameHudUI();
 
     const sessionRate = Math.round(sessionCorrect / sessionAnswered * 100);
     scoreText.textContent = `今回の正解: ${sessionCorrect} / ${sessionAnswered}（${sessionRate}%）`;
@@ -900,6 +1091,10 @@ function answer(index){
         } else if (studyMode === "daily") {
 
             updateDailyNextButtonText();
+
+        } else if (isSurvivalMode && survivalLives <= 0) {
+
+            nextBtn.textContent = "結果を見る →";
 
         } else {
 
@@ -1244,6 +1439,20 @@ nextBtn.onclick = () => {
 
     }
 
+    if (isSurvivalMode && survivalLives <= 0) {
+
+        finishSurvival();
+        return;
+
+    }
+
+    if (isTimeAttackMode && current >= studyQuestions.length) {
+
+        finishTimeAttack();
+        return;
+
+    }
+
     if (studyMode === "daily" &&
         current >= studyQuestions.length) {
 
@@ -1253,6 +1462,11 @@ nextBtn.onclick = () => {
     }
 
     if (current >= studyQuestions.length) {
+
+        if (typeof GameFX !== "undefined") {
+            GameFX.playFanfare();
+            GameFX.launchConfetti(50);
+        }
 
         const rate =
             sessionAnswered === 0
@@ -1343,23 +1557,35 @@ function showDailyRoundSummary() {
 
     if (remainingIds.length === 0) {
 
+        if (typeof GameFX !== "undefined") {
+            GameFX.playFanfare();
+            GameFX.launchConfetti(70);
+        }
+
         const englishDone =
         typeof isDailyEnglishComplete === "function"
             ? isDailyEnglishComplete(progress)
             : true;
 
+        const typingDone =
+        typeof isDailyTypingComplete === "function"
+            ? isDailyTypingComplete(progress)
+            : true;
+
+        const allDailyDone = englishDone && typingDone;
+
         if (dailySummaryBadge) {
 
-            dailySummaryBadge.textContent = englishDone
+            dailySummaryBadge.textContent = allDailyDone
                 ? "🎉 本日のタスク完了"
-                : "✅ ITパスポート完了（英語タスク残りあり）";
+                : "✅ ITパスポート完了（英語・タイピング残りあり）";
             dailySummaryBadge.classList.add("cleared");
 
         }
 
         if (dailySummaryTitle) {
 
-            dailySummaryTitle.textContent = englishDone
+            dailySummaryTitle.textContent = allDailyDone
                 ? "本日の学習をすべてクリアしました！"
                 : "ITパスポートの本日の問題をクリアしました！";
 
@@ -1367,9 +1593,9 @@ function showDailyRoundSummary() {
 
         if (dailySummaryDesc) {
 
-            dailySummaryDesc.textContent = englishDone
-                ? `ITパスポート全 ${dailyTotal} 問と英語タスクの両方を完了しました！\nカレンダーに「◎」が記録されました。お疲れさまでした！`
-                : `ITパスポート全 ${dailyTotal} 問すべてに1度以上正解しました！\nホーム画面で「英語ミニ課題」と「外部学習チェックリスト」も完了すると、カレンダーに「◎」が記録されます。`;
+            dailySummaryDesc.textContent = allDailyDone
+                ? `ITパスポート全 ${dailyTotal} 問・英語タスク・タイピング練習をすべて完了しました！\nカレンダーに「◎」が記録されました。お疲れさまでした！`
+                : `ITパスポート全 ${dailyTotal} 問すべてに1度以上正解しました！\nホーム画面で「英語タスク」と「タイピング練習」も完了すると、カレンダーに「◎」が記録されます。`;
 
         }
 

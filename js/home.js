@@ -21,6 +21,16 @@ if (typeof ensureDailyEnglish === "function") {
 
 }
 
+// 毎日のタイピング練習の状態を、日付が変わっていれば更新する
+if (typeof ensureDailyTyping === "function") {
+
+    ensureDailyTyping(
+        progress,
+        typeof typingDailyQuestions !== "undefined" ? typingDailyQuestions : []
+    );
+
+}
+
 // クラウド同期（設定されていれば、最新データが他端末にあった場合だけ再読み込み）
 if (typeof syncOnLoad === "function") {
 
@@ -220,6 +230,62 @@ if(scenarioBtn){
 
     }
 
+}
+
+// -------------------------------
+// Game Modes（60秒タイムアタック / サバイバル）
+// -------------------------------
+
+const timeAttackBtn = document.getElementById("timeAttackBtn");
+const timeAttackBestDesc = document.getElementById("timeAttackBestDesc");
+const survivalBtn = document.getElementById("survivalBtn");
+const survivalBestDesc = document.getElementById("survivalBestDesc");
+
+if (timeAttackBtn) {
+    const bestScore = progress.gameStats && progress.gameStats.timeAttackBestScore
+        ? progress.gameStats.timeAttackBestScore
+        : 0;
+    if (timeAttackBestDesc && bestScore > 0) {
+        timeAttackBestDesc.textContent = `60秒間で何問解けるか挑戦！（自己ベスト：${bestScore} pt）`;
+    }
+    timeAttackBtn.onclick = () => {
+        sessionStorage.setItem("studyMode", "timeAttack");
+        location.href = "pages/study.html";
+    };
+}
+
+if (survivalBtn) {
+    const bestCount = progress.gameStats && progress.gameStats.survivalBestCount
+        ? progress.gameStats.survivalBestCount
+        : 0;
+    if (survivalBestDesc && bestCount > 0) {
+        survivalBestDesc.textContent = `ライフ3（❤️❤️❤️）で限界まで挑戦！（自己ベスト：${bestCount} 問）`;
+    }
+    survivalBtn.onclick = () => {
+        sessionStorage.setItem("studyMode", "survival");
+        location.href = "pages/study.html";
+    };
+}
+
+// -------------------------------
+// Home Sound Toggle
+// -------------------------------
+
+const homeSoundToggleBtn = document.getElementById("homeSoundToggleBtn");
+
+function updateHomeSoundToggleUI() {
+    if (!homeSoundToggleBtn || typeof GameFX === "undefined") return;
+    const muted = GameFX.isMuted();
+    homeSoundToggleBtn.textContent = muted ? "🔇 効果音 OFF" : "🔊 効果音 ON";
+    homeSoundToggleBtn.classList.toggle("muted", muted);
+}
+
+if (homeSoundToggleBtn && typeof GameFX !== "undefined") {
+    updateHomeSoundToggleUI();
+    homeSoundToggleBtn.onclick = () => {
+        GameFX.toggleMute();
+        updateHomeSoundToggleUI();
+    };
 }
 
 // -------------------------------
@@ -811,15 +877,20 @@ if (dailyChallengeCard && progress.dailyChallenge) {
                 ? isDailyEnglishComplete(progress)
                 : true;
 
+            const typingDone =
+            typeof isDailyTypingComplete === "function"
+                ? isDailyTypingComplete(progress)
+                : true;
+
             if (remaining.length === 0) {
 
-                if (englishDone) {
+                if (englishDone && typingDone) {
 
-                    descEl.textContent = "🎉 本日のタスク（ITパスポート＋英語）はすべて完了しました！お疲れさまでした。";
+                    descEl.textContent = "🎉 本日のタスク（ITパスポート＋英語＋タイピング）はすべて完了しました！お疲れさまでした。";
 
                 } else {
 
-                    descEl.textContent = "✅ ITパスポートの本日の問題は完了しました！下の英語タスクも完了するとカレンダーに「◎」がつきます。";
+                    descEl.textContent = "✅ ITパスポートの本日の問題は完了しました！下の英語・タイピングタスクも完了するとカレンダーに「◎」がつきます。";
 
                 }
 
@@ -1092,18 +1163,47 @@ if (dailyChallengeCard && progress.dailyChallenge) {
             enById[q.id] = q;
         });
 
+        const TRACK_UI_CONFIG = {
+            it: {
+                key: "it",
+                label: "情報・IT英語",
+                modalTitle: "💻 今日の情報・IT英語ミニ課題",
+                startLabel: "💻 情報・IT英語を始める",
+                continueLabel: "💻 情報・IT英語を続ける",
+                retryAllLabel: "🔄 今日の情報・IT英語をもう一度解く",
+                idleDesc: (n) => `IT略語×英単語・IT現場フレーズからバランスよく${n}問出題されます。`,
+                doneDesc: "🎉 本日の情報・IT英語ミニ課題はすべて正解しました！",
+                statusEl: document.getElementById("dailyEnglishItQuizStatus"),
+                progressBarEl: document.getElementById("dailyEnglishItProgressBar"),
+                descEl: document.getElementById("dailyEnglishItQuizDesc"),
+                startBtn: document.getElementById("dailyEnglishItStartBtn"),
+                countInput: document.getElementById("dailyEnglishItCountInput")
+            },
+            daily: {
+                key: "daily",
+                label: "日常英語",
+                modalTitle: "💬 今日の日常英語ミニ課題",
+                startLabel: "💬 日常英語を始める",
+                continueLabel: "💬 日常英語を続ける",
+                retryAllLabel: "🔄 今日の日常英語をもう一度解く",
+                idleDesc: (n) => `日常・仕事会話フレーズと日常英会話表現からバランスよく${n}問出題されます。`,
+                doneDesc: "🎉 本日の日常英語ミニ課題はすべて正解しました！",
+                statusEl: document.getElementById("dailyEnglishDailyQuizStatus"),
+                progressBarEl: document.getElementById("dailyEnglishDailyProgressBar"),
+                descEl: document.getElementById("dailyEnglishDailyQuizDesc"),
+                startBtn: document.getElementById("dailyEnglishDailyStartBtn"),
+                countInput: document.getElementById("dailyEnglishDailyCountInput")
+            }
+        };
+
         const enOverallStatusEl = document.getElementById("dailyEnglishOverallStatus");
-        const enQuizStatusEl = document.getElementById("dailyEnglishQuizStatus");
-        const enProgressBarEl = document.getElementById("dailyEnglishProgressBar");
-        const enQuizDescEl = document.getElementById("dailyEnglishQuizDesc");
-        const enStartBtn = document.getElementById("dailyEnglishStartBtn");
-        const enCountInput = document.getElementById("dailyEnglishCountInput");
         const enChecklistStatusEl = document.getElementById("dailyEnglishChecklistStatus");
         const enChecklistEl = document.getElementById("dailyEnglishChecklist");
         const enChecklistInput = document.getElementById("dailyEnglishChecklistInput");
         const enChecklistAddBtn = document.getElementById("dailyEnglishChecklistAddBtn");
 
         const enModal = document.getElementById("englishQuizModal");
+        const enModalTitleEl = document.getElementById("englishQuizModalTitle");
         const enModalCloseBtn = document.getElementById("englishQuizCloseBtn");
         const enModalBody = document.getElementById("englishQuizBody");
 
@@ -1126,60 +1226,77 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
         }
 
+        function renderDailyEnglishTrack(cfg) {
+
+            const tr = getEnglishTrackState(progress, cfg.key);
+            if (!tr) return;
+
+            const total = (tr.questionIds || []).length;
+            const remaining = getDailyEnglishRemainingIds(progress, cfg.key);
+            const solvedCount = total - remaining.length;
+            const percent = total === 0 ? 0 : Math.round(solvedCount / total * 100);
+            const attemptedCount = (tr.attemptedIds || []).length;
+            const quizDone = isDailyEnglishTrackQuizComplete(progress, cfg.key);
+
+            if (cfg.statusEl) {
+                cfg.statusEl.textContent = `${solvedCount} / ${total} 問`;
+            }
+
+            if (cfg.progressBarEl) {
+                cfg.progressBarEl.style.width = `${percent}%`;
+                cfg.progressBarEl.classList.toggle("dailyChallengeProgressBarDone", quizDone);
+            }
+
+            if (cfg.descEl) {
+                if (quizDone) {
+                    cfg.descEl.textContent = cfg.doneDesc;
+                } else if (attemptedCount >= total && remaining.length > 0) {
+                    cfg.descEl.textContent = `完了：${solvedCount} / ${total} 問。間違えた ${remaining.length} 問だけ再挑戦できます。`;
+                } else if (attemptedCount > 0) {
+                    cfg.descEl.textContent = `完了：${solvedCount} / ${total} 問（未正解が残り ${remaining.length} 問あります）。`;
+                } else {
+                    cfg.descEl.textContent = cfg.idleDesc(total);
+                }
+            }
+
+            if (cfg.startBtn) {
+                if (quizDone) {
+                    cfg.startBtn.textContent = cfg.retryAllLabel;
+                } else if (attemptedCount >= total && remaining.length > 0) {
+                    cfg.startBtn.textContent = `🔄 間違えた ${remaining.length} 問だけ再挑戦する`;
+                } else if (attemptedCount > 0) {
+                    cfg.startBtn.textContent = `${cfg.continueLabel}（残り ${remaining.length} 問）`;
+                } else {
+                    cfg.startBtn.textContent = cfg.startLabel;
+                }
+            }
+
+            if (cfg.countInput) {
+                cfg.countInput.value = tr.questionCount || 5;
+            }
+
+        }
+
         function renderDailyEnglish() {
 
             const en = progress.dailyChallenge && progress.dailyChallenge.english;
             if (!en) return;
 
-            const total = (en.questionIds || []).length;
-            const remaining = getDailyEnglishRemainingIds(progress);
-            const solvedCount = total - remaining.length;
-            const percent = total === 0 ? 0 : Math.round(solvedCount / total * 100);
-            const attemptedCount = (en.attemptedIds || []).length;
-            const quizDone = isDailyEnglishQuizComplete(progress);
+            Object.values(TRACK_UI_CONFIG).forEach(cfg => {
+                renderDailyEnglishTrack(cfg);
+            });
+
+            const itDone = isDailyEnglishTrackQuizComplete(progress, "it");
+            const dailyDone = isDailyEnglishTrackQuizComplete(progress, "daily");
             const checklistDone = isDailyEnglishChecklistComplete(progress);
-            const allEnglishDone = quizDone && checklistDone;
+            const allEnglishDone = itDone && dailyDone && checklistDone;
+            const completedStepCount = [itDone, dailyDone, checklistDone].filter(Boolean).length;
 
             if (enOverallStatusEl) {
-                enOverallStatusEl.textContent = allEnglishDone ? "✅ 英語タスク完了" : "未完了";
+                enOverallStatusEl.textContent = allEnglishDone
+                    ? "✅ 英語タスク完了"
+                    : `未完了（${completedStepCount} / 3）`;
                 enOverallStatusEl.classList.toggle("done", allEnglishDone);
-            }
-
-            if (enQuizStatusEl) {
-                enQuizStatusEl.textContent = `${solvedCount} / ${total} 問`;
-            }
-
-            if (enProgressBarEl) {
-                enProgressBarEl.style.width = `${percent}%`;
-                enProgressBarEl.classList.toggle("dailyChallengeProgressBarDone", quizDone);
-            }
-
-            if (enQuizDescEl) {
-                if (quizDone) {
-                    enQuizDescEl.textContent = "🎉 本日の英語ミニ課題はすべて正解しました！";
-                } else if (attemptedCount >= total && remaining.length > 0) {
-                    enQuizDescEl.textContent = `完了：${solvedCount} / ${total} 問。間違えた ${remaining.length} 問だけ再挑戦できます。`;
-                } else if (attemptedCount > 0) {
-                    enQuizDescEl.textContent = `完了：${solvedCount} / ${total} 問（未正解が残り ${remaining.length} 問あります）。`;
-                } else {
-                    enQuizDescEl.textContent = `IT略語・IT現場・日常会話からバランスよく${total}問出題されます。`;
-                }
-            }
-
-            if (enStartBtn) {
-                if (quizDone) {
-                    enStartBtn.textContent = "🔄 今日の英語ミニ課題をもう一度解く";
-                } else if (attemptedCount >= total && remaining.length > 0) {
-                    enStartBtn.textContent = `🔄 間違えた ${remaining.length} 問だけ再挑戦する`;
-                } else if (attemptedCount > 0) {
-                    enStartBtn.textContent = `🇬🇧 英語ミニ課題を続ける（残り ${remaining.length} 問）`;
-                } else {
-                    enStartBtn.textContent = "🇬🇧 英語ミニ課題を始める";
-                }
-            }
-
-            if (enCountInput) {
-                enCountInput.value = en.questionCount || 5;
             }
 
             // 外部学習チェックリスト
@@ -1211,7 +1328,18 @@ if (dailyChallengeCard && progress.dailyChallenge) {
                         cb.type = "checkbox";
                         cb.checked = isChecked;
                         cb.onchange = () => {
+                            const wasCleared = typeof isDailyCleared === "function" && isDailyCleared(progress);
                             toggleDailyEnglishChecklistItem(progress, item.id);
+                            const nowCleared = typeof isDailyCleared === "function" && isDailyCleared(progress);
+                            if (typeof GameFX !== "undefined") {
+                                if (!wasCleared && nowCleared) {
+                                    GameFX.playFanfare();
+                                    GameFX.launchConfetti(80);
+                                    GameFX.showFloatingBadge("🎉 本日のタスク完全クリア！", "clear");
+                                } else if (cb.checked) {
+                                    GameFX.playClick();
+                                }
+                            }
                             renderDailyEnglish();
                             renderDailyChallenge();
                             refreshCalendar();
@@ -1245,9 +1373,11 @@ if (dailyChallengeCard && progress.dailyChallenge) {
         }
 
         // 英語ミニ課題モーダル制御
+        let activeTrackKey = "it";
         let enSessionIds = [];
         let enSessionIndex = 0;
         let enSessionWrongIds = [];
+        let enSessionCombo = 0;
 
         function closeEnglishQuizModal() {
             if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -1261,10 +1391,15 @@ if (dailyChallengeCard && progress.dailyChallenge) {
             refreshCalendar();
         }
 
-        function startEnglishQuizSession(targetIds) {
+        function startEnglishQuizSession(trackKey, targetIds) {
+            activeTrackKey = trackKey || "it";
             enSessionIds = [...targetIds];
             enSessionIndex = 0;
             enSessionWrongIds = [];
+            enSessionCombo = 0;
+            if (enModalTitleEl && TRACK_UI_CONFIG[activeTrackKey]) {
+                enModalTitleEl.textContent = TRACK_UI_CONFIG[activeTrackKey].modalTitle;
+            }
             if (enModal) {
                 enModal.style.display = "flex";
             }
@@ -1274,10 +1409,17 @@ if (dailyChallengeCard && progress.dailyChallenge) {
         function renderEnglishQuizStep() {
             if (!enModalBody) return;
 
+            const trackCfg = TRACK_UI_CONFIG[activeTrackKey] || TRACK_UI_CONFIG.it;
+
             if (enSessionIndex >= enSessionIds.length) {
-                const remainingAfter = getDailyEnglishRemainingIds(progress);
+                const remainingAfter = getDailyEnglishRemainingIds(progress, activeTrackKey);
                 const retryTargets = enSessionWrongIds.length > 0 ? enSessionWrongIds : remainingAfter;
                 const allDone = remainingAfter.length === 0;
+
+                if (allDone && typeof GameFX !== "undefined") {
+                    GameFX.playFanfare();
+                    GameFX.launchConfetti(65);
+                }
 
                 enModalBody.innerHTML = "";
                 const wrap = document.createElement("div");
@@ -1285,12 +1427,12 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
                 const h3 = document.createElement("h3");
                 h3.textContent = allDone
-                    ? "🎉 英語ミニ課題をクリアしました！"
+                    ? `🎉 ${trackCfg.label}ミニ課題をクリアしました！`
                     : `今回の周回が終了しました（残り ${remainingAfter.length} 問）`;
 
                 const p = document.createElement("p");
                 p.textContent = allDone
-                    ? "本日の英語ミニ課題にすべて正解しました！お疲れさまでした。"
+                    ? `本日の${trackCfg.label}ミニ課題にすべて正解しました！お疲れさまでした。`
                     : `間違えた ${retryTargets.length} 問だけ続けて再挑戦できます。`;
 
                 const actions = document.createElement("div");
@@ -1300,7 +1442,7 @@ if (dailyChallengeCard && progress.dailyChallenge) {
                     const retryBtn = document.createElement("button");
                     retryBtn.className = "primaryButton";
                     retryBtn.textContent = `🔄 間違えた ${retryTargets.length} 問だけ再挑戦`;
-                    retryBtn.onclick = () => startEnglishQuizSession(retryTargets);
+                    retryBtn.onclick = () => startEnglishQuizSession(activeTrackKey, retryTargets);
                     actions.appendChild(retryBtn);
                 }
 
@@ -1337,7 +1479,7 @@ if (dailyChallengeCard && progress.dailyChallenge) {
             metaRow.className = "englishQuizMetaRow";
 
             const catBadge = document.createElement("span");
-            catBadge.className = "englishQuizCategoryBadge";
+            catBadge.className = "englishQuizCategoryBadge" + (activeTrackKey === "daily" ? " daily" : "");
             catBadge.textContent = q.category;
 
             const counter = document.createElement("span");
@@ -1345,6 +1487,12 @@ if (dailyChallengeCard && progress.dailyChallenge) {
             counter.textContent = `第 ${enSessionIndex + 1} / ${enSessionIds.length} 問`;
 
             metaRow.appendChild(catBadge);
+            if (enSessionCombo >= 2) {
+                const comboPill = document.createElement("span");
+                comboPill.className = "englishQuizComboPill";
+                comboPill.textContent = `🔥 ${enSessionCombo} COMBO`;
+                metaRow.appendChild(comboPill);
+            }
             metaRow.appendChild(counter);
 
             const qEl = document.createElement("p");
@@ -1374,14 +1522,32 @@ if (dailyChallengeCard && progress.dailyChallenge) {
                         }
                     });
 
-                    if (!choice.isCorrect) {
+                    if (choice.isCorrect) {
+                        enSessionCombo++;
+                        if (typeof updateBestCombo === "function") {
+                            updateBestCombo(progress, enSessionCombo);
+                        }
+                        if (typeof GameFX !== "undefined") {
+                            GameFX.playCorrect(enSessionCombo);
+                            if (enSessionCombo >= 3) {
+                                GameFX.showFloatingBadge(`🔥 ${enSessionCombo} COMBO!`, "combo");
+                            }
+                            if (enSessionCombo > 0 && enSessionCombo % 5 === 0) {
+                                GameFX.launchConfetti(35);
+                            }
+                        }
+                    } else {
+                        enSessionCombo = 0;
+                        if (typeof GameFX !== "undefined") {
+                            GameFX.playWrong();
+                        }
                         btn.classList.add("wrong");
                         if (!enSessionWrongIds.includes(q.id)) {
                             enSessionWrongIds.push(q.id);
                         }
                     }
 
-                    markDailyEnglishAttempt(progress, q.id, choice.isCorrect);
+                    markDailyEnglishAttempt(progress, activeTrackKey, q.id, choice.isCorrect);
                     renderDailyEnglish();
                     renderDailyChallenge();
                     refreshCalendar();
@@ -1391,7 +1557,9 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
                     const titleEl = document.createElement("p");
                     titleEl.className = "englishQuizFeedbackTitle " + (choice.isCorrect ? "correct" : "wrong");
-                    titleEl.textContent = choice.isCorrect ? "⭕ 正解！" : "❌ 不正解…";
+                    titleEl.textContent = choice.isCorrect
+                        ? ("⭕ 正解！" + (enSessionCombo >= 2 ? `（🔥 ${enSessionCombo}連続！）` : ""))
+                        : "❌ 不正解…";
 
                     const speechRow = document.createElement("div");
                     speechRow.className = "englishQuizSpeechRow";
@@ -1447,34 +1615,40 @@ if (dailyChallengeCard && progress.dailyChallenge) {
             enModalBody.appendChild(feedbackWrap);
         }
 
-        if (enStartBtn) {
-            enStartBtn.onclick = () => {
-                const remaining = getDailyEnglishRemainingIds(progress);
-                if (remaining.length === 0) {
-                    resetDailyEnglishQuizProgress(progress);
-                    renderDailyEnglish();
-                    renderDailyChallenge();
-                    refreshCalendar();
-                    startEnglishQuizSession(progress.dailyChallenge.english.questionIds || []);
-                } else {
-                    startEnglishQuizSession(remaining);
-                }
-            };
-        }
+        Object.values(TRACK_UI_CONFIG).forEach(cfg => {
 
-        if (enCountInput) {
-            enCountInput.onchange = () => {
-                const value = parseInt(enCountInput.value, 10);
-                if (!isNaN(value) && value >= 1 && value <= 20) {
-                    setDailyEnglishQuestionCount(progress, value, enPool);
-                    renderDailyEnglish();
-                    renderDailyChallenge();
-                    refreshCalendar();
-                } else {
-                    enCountInput.value = progress.dailyChallenge.english.questionCount || 5;
-                }
-            };
-        }
+            if (cfg.startBtn) {
+                cfg.startBtn.onclick = () => {
+                    const remaining = getDailyEnglishRemainingIds(progress, cfg.key);
+                    if (remaining.length === 0) {
+                        resetDailyEnglishQuizProgress(progress, cfg.key);
+                        renderDailyEnglish();
+                        renderDailyChallenge();
+                        refreshCalendar();
+                        const tr = getEnglishTrackState(progress, cfg.key);
+                        startEnglishQuizSession(cfg.key, (tr && tr.questionIds) || []);
+                    } else {
+                        startEnglishQuizSession(cfg.key, remaining);
+                    }
+                };
+            }
+
+            if (cfg.countInput) {
+                cfg.countInput.onchange = () => {
+                    const value = parseInt(cfg.countInput.value, 10);
+                    if (!isNaN(value) && value >= 1 && value <= 20) {
+                        setDailyEnglishQuestionCount(progress, cfg.key, value, enPool);
+                        renderDailyEnglish();
+                        renderDailyChallenge();
+                        refreshCalendar();
+                    } else {
+                        const tr = getEnglishTrackState(progress, cfg.key);
+                        cfg.countInput.value = (tr && tr.questionCount) || 5;
+                    }
+                };
+            }
+
+        });
 
         if (enChecklistAddBtn && enChecklistInput) {
             const handleAddChecklist = () => {
@@ -1509,6 +1683,397 @@ if (dailyChallengeCard && progress.dailyChallenge) {
         }
 
         renderDailyEnglish();
+
+    }
+
+    // -------------------------------
+    // ⌨️ 今日のタイピング練習 UI
+    // -------------------------------
+
+    const dailyTypingSection =
+    document.getElementById("dailyTypingSection");
+
+    if (dailyTypingSection && typeof ensureDailyTyping === "function") {
+
+        const tpPool =
+        typeof typingDailyQuestions !== "undefined" ? typingDailyQuestions : [];
+
+        const tpById = {};
+        tpPool.forEach(q => {
+            tpById[q.id] = q;
+        });
+
+        const tpOverallStatusEl = document.getElementById("dailyTypingOverallStatus");
+        const tpStatusEl = document.getElementById("dailyTypingStatus");
+        const tpProgressBarEl = document.getElementById("dailyTypingProgressBar");
+        const tpDescEl = document.getElementById("dailyTypingDesc");
+        const tpStartBtn = document.getElementById("dailyTypingStartBtn");
+        const tpCountInput = document.getElementById("dailyTypingCountInput");
+
+        const tpModal = document.getElementById("typingModal");
+        const tpCloseBtn = document.getElementById("typingCloseBtn");
+        const tpBody = document.getElementById("typingBody");
+
+        function speakTypingText(text) {
+            if (!text || typeof window === "undefined" || !("speechSynthesis" in window)) {
+                return;
+            }
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = "en-US";
+                utter.rate = 0.92;
+                window.speechSynthesis.speak(utter);
+            } catch {
+                // ignore
+            }
+        }
+
+        function renderDailyTyping() {
+
+            const tp = progress.dailyChallenge && progress.dailyChallenge.typing;
+            if (!tp) return;
+
+            const total = (tp.questionIds || []).length;
+            const remaining = getDailyTypingRemainingIds(progress);
+            const solvedCount = total - remaining.length;
+            const percent = total === 0 ? 0 : Math.round(solvedCount / total * 100);
+            const done = isDailyTypingComplete(progress);
+            const bestWpmAll = (progress.gameStats && progress.gameStats.typingBestWpm) || 0;
+
+            if (tpOverallStatusEl) {
+                tpOverallStatusEl.textContent = done ? "✅ クリア" : "未完了";
+                tpOverallStatusEl.classList.toggle("done", done);
+            }
+
+            if (tpStatusEl) {
+                tpStatusEl.textContent = `${solvedCount} / ${total} 問`;
+            }
+
+            if (tpProgressBarEl) {
+                tpProgressBarEl.style.width = `${percent}%`;
+                tpProgressBarEl.classList.toggle("dailyChallengeProgressBarDone", done);
+            }
+
+            if (tpDescEl) {
+                const statParts = [];
+                if (tp.bestWpmToday > 0) statParts.push(`本日最高 ${tp.bestWpmToday} WPM（正確率 ${tp.bestAccuracyToday}%）`);
+                if (bestWpmAll > 0) statParts.push(`自己ベスト ${bestWpmAll} WPM`);
+                const statSuffix = statParts.length > 0 ? ` ｜ ${statParts.join(" / ")}` : "";
+
+                if (done) {
+                    tpDescEl.textContent = `🎉 本日のタイピング練習をクリアしました！${statSuffix}`;
+                } else if (solvedCount > 0) {
+                    tpDescEl.textContent = `完了：${solvedCount} / ${total} 問（残り ${remaining.length} 問）${statSuffix}`;
+                } else {
+                    tpDescEl.textContent = `IT英単語・現場フレーズ・日常表現から${total}問出題されます。${statSuffix}`;
+                }
+            }
+
+            if (tpStartBtn) {
+                if (done) {
+                    tpStartBtn.textContent = "🔄 今日のタイピングをもう一度練習する";
+                } else if (solvedCount > 0) {
+                    tpStartBtn.textContent = `⌨️ タイピング練習を続ける（残り ${remaining.length} 問）`;
+                } else {
+                    tpStartBtn.textContent = "⌨️ タイピング練習を始める";
+                }
+            }
+
+            if (tpCountInput) {
+                tpCountInput.value = tp.questionCount || 10;
+            }
+
+        }
+
+        // タイピング練習モーダル制御
+        let tpSessionIds = [];
+        let tpSessionIndex = 0;
+        let tpSessionStartedAt = 0;
+        let tpCorrectKeys = 0;
+        let tpTotalKeys = 0;
+        let tpCombo = 0;
+
+        function closeTypingModal() {
+            if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+            if (tpModal) {
+                tpModal.style.display = "none";
+            }
+            renderDailyTyping();
+            renderDailyChallenge();
+            refreshCalendar();
+        }
+
+        function startTypingSession(targetIds) {
+            tpSessionIds = [...targetIds];
+            tpSessionIndex = 0;
+            tpSessionStartedAt = Date.now();
+            tpCorrectKeys = 0;
+            tpTotalKeys = 0;
+            tpCombo = 0;
+            if (tpModal) {
+                tpModal.style.display = "flex";
+            }
+            renderTypingStep();
+        }
+
+        function renderTypingStep() {
+            if (!tpBody) return;
+
+            if (tpSessionIndex >= tpSessionIds.length) {
+                const elapsedMin = Math.max((Date.now() - tpSessionStartedAt) / 60000, 0.05);
+                const wpm = Math.round((tpCorrectKeys / 5) / elapsedMin);
+                const accuracy = tpTotalKeys === 0 ? 100 : Math.round((tpCorrectKeys / tpTotalKeys) * 100);
+                const isNewBest = recordDailyTypingSessionStats(progress, wpm, accuracy);
+                const bestWpmAll = (progress.gameStats && progress.gameStats.typingBestWpm) || wpm;
+
+                if (typeof GameFX !== "undefined") {
+                    GameFX.playFanfare();
+                    GameFX.launchConfetti(65);
+                }
+
+                tpBody.innerHTML = "";
+                const wrap = document.createElement("div");
+                wrap.className = "englishQuizSummary";
+
+                const h3 = document.createElement("h3");
+                h3.textContent = "🎉 今日のタイピング練習をクリアしました！";
+
+                const p = document.createElement("p");
+                p.textContent =
+                    `速度：${wpm} WPM${isNewBest ? " 🎉 NEW RECORD!" : ""} ／ 正確率：${accuracy}%` +
+                    `\n自己ベスト：${bestWpmAll} WPM`;
+                p.style.whiteSpace = "pre-line";
+
+                const actions = document.createElement("div");
+                actions.className = "englishQuizActions";
+
+                const retryBtn = document.createElement("button");
+                retryBtn.className = "secondaryButton";
+                retryBtn.textContent = "🔄 最初からもう一度練習";
+                retryBtn.onclick = () => {
+                    resetDailyTypingProgress(progress);
+                    renderDailyTyping();
+                    renderDailyChallenge();
+                    refreshCalendar();
+                    startTypingSession(progress.dailyChallenge.typing.questionIds || []);
+                };
+
+                const closeBtn = document.createElement("button");
+                closeBtn.className = "primaryButton";
+                closeBtn.textContent = "閉じる";
+                closeBtn.onclick = closeTypingModal;
+
+                actions.appendChild(retryBtn);
+                actions.appendChild(closeBtn);
+
+                wrap.appendChild(h3);
+                wrap.appendChild(p);
+                wrap.appendChild(actions);
+                tpBody.appendChild(wrap);
+                return;
+            }
+
+            const qId = tpSessionIds[tpSessionIndex];
+            const q = tpById[qId];
+
+            if (!q) {
+                tpSessionIndex++;
+                renderTypingStep();
+                return;
+            }
+
+            const target = q.text.toLowerCase();
+            let typedLen = 0;
+
+            tpBody.innerHTML = "";
+
+            const statsRow = document.createElement("div");
+            statsRow.className = "typingStatsRow";
+
+            const catSpan = document.createElement("span");
+            catSpan.textContent = `📂 ${q.category}`;
+
+            const comboSpan = document.createElement("span");
+            comboSpan.textContent = tpCombo >= 2 ? `🔥 ${tpCombo} COMBO` : "🎯 ノーミスで打とう";
+
+            const countSpan = document.createElement("span");
+            countSpan.textContent = `第 ${tpSessionIndex + 1} / ${tpSessionIds.length} 問`;
+
+            statsRow.appendChild(catSpan);
+            statsRow.appendChild(comboSpan);
+            statsRow.appendChild(countSpan);
+
+            const promptBox = document.createElement("div");
+            promptBox.className = "typingPromptBox";
+
+            const targetEl = document.createElement("div");
+            targetEl.className = "typingTargetText";
+
+            function renderTargetHighlight() {
+                targetEl.innerHTML = "";
+
+                const doneSpan = document.createElement("span");
+                doneSpan.className = "typingCharDone";
+                doneSpan.textContent = target.slice(0, typedLen);
+
+                const currSpan = document.createElement("span");
+                currSpan.className = "typingCharCurrent";
+                const currChar = target.slice(typedLen, typedLen + 1);
+                currSpan.textContent = currChar === " " ? "␣" : currChar;
+
+                const restSpan = document.createElement("span");
+                restSpan.className = "typingCharRest";
+                restSpan.textContent = target.slice(typedLen + 1);
+
+                targetEl.appendChild(doneSpan);
+                if (currChar) targetEl.appendChild(currSpan);
+                targetEl.appendChild(restSpan);
+            }
+
+            renderTargetHighlight();
+
+            const meaningEl = document.createElement("p");
+            meaningEl.className = "typingMeaning";
+            meaningEl.textContent = q.meaning;
+
+            const hintEl = document.createElement("p");
+            hintEl.className = "typingHint";
+            hintEl.textContent = `💡 ${q.hint}`;
+
+            const speechRow = document.createElement("div");
+            speechRow.className = "typingSpeechRow";
+
+            const speakBtn = document.createElement("button");
+            speakBtn.type = "button";
+            speakBtn.className = "englishQuizSpeakBtn";
+            speakBtn.textContent = "🔊 発音を聴く";
+            speakBtn.onclick = () => speakTypingText(q.text);
+            speechRow.appendChild(speakBtn);
+
+            promptBox.appendChild(targetEl);
+            promptBox.appendChild(meaningEl);
+            promptBox.appendChild(hintEl);
+            promptBox.appendChild(speechRow);
+
+            const inputEl = document.createElement("input");
+            inputEl.type = "text";
+            inputEl.className = "typingInput";
+            inputEl.autocomplete = "off";
+            inputEl.autocapitalize = "off";
+            inputEl.spellcheck = false;
+            inputEl.placeholder = "上の英単語・フレーズをそのまま入力してください";
+
+            const guideNote = document.createElement("p");
+            guideNote.className = "typingGuideNote";
+            guideNote.textContent = "※ 半角英数字モードで入力してください（ミスした文字は自動で止まります）";
+
+            inputEl.oninput = () => {
+                const rawVal = inputEl.value.toLowerCase();
+
+                if (rawVal.length <= typedLen) {
+                    inputEl.value = target.slice(0, typedLen);
+                    return;
+                }
+
+                const nextChar = rawVal.charAt(typedLen);
+                const expectedChar = target.charAt(typedLen);
+                tpTotalKeys++;
+
+                if (nextChar === expectedChar) {
+                    tpCorrectKeys++;
+                    typedLen++;
+                    inputEl.value = target.slice(0, typedLen);
+                    renderTargetHighlight();
+
+                    if (typedLen >= target.length) {
+                        tpCombo++;
+                        markDailyTypingSolved(progress, q.id);
+
+                        if (typeof GameFX !== "undefined") {
+                            GameFX.playCorrect(tpCombo);
+                            if (tpCombo >= 3) {
+                                GameFX.showFloatingBadge(`🔥 ${tpCombo} COMBO!`, "combo");
+                            }
+                        }
+
+                        renderDailyTyping();
+                        renderDailyChallenge();
+                        refreshCalendar();
+
+                        inputEl.disabled = true;
+                        setTimeout(() => {
+                            tpSessionIndex++;
+                            renderTypingStep();
+                        }, 260);
+                    } else if (typeof GameFX !== "undefined") {
+                        GameFX.playClick();
+                    }
+                } else {
+                    tpCombo = 0;
+                    comboSpan.textContent = "🎯 ノーミスで打とう";
+                    inputEl.value = target.slice(0, typedLen);
+                    inputEl.classList.remove("shake");
+                    void inputEl.offsetWidth;
+                    inputEl.classList.add("shake");
+                    if (typeof GameFX !== "undefined") {
+                        GameFX.playWrong();
+                    }
+                }
+            };
+
+            tpBody.appendChild(statsRow);
+            tpBody.appendChild(promptBox);
+            tpBody.appendChild(inputEl);
+            tpBody.appendChild(guideNote);
+
+            setTimeout(() => inputEl.focus(), 30);
+        }
+
+        if (tpStartBtn) {
+            tpStartBtn.onclick = () => {
+                const remaining = getDailyTypingRemainingIds(progress);
+                if (remaining.length === 0) {
+                    resetDailyTypingProgress(progress);
+                    renderDailyTyping();
+                    renderDailyChallenge();
+                    refreshCalendar();
+                    startTypingSession(progress.dailyChallenge.typing.questionIds || []);
+                } else {
+                    startTypingSession(remaining);
+                }
+            };
+        }
+
+        if (tpCountInput) {
+            tpCountInput.onchange = () => {
+                const value = parseInt(tpCountInput.value, 10);
+                if (!isNaN(value) && value >= 1 && value <= 30) {
+                    setDailyTypingQuestionCount(progress, value, tpPool);
+                    renderDailyTyping();
+                    renderDailyChallenge();
+                    refreshCalendar();
+                } else {
+                    tpCountInput.value = (progress.dailyChallenge.typing && progress.dailyChallenge.typing.questionCount) || 10;
+                }
+            };
+        }
+
+        if (tpCloseBtn) {
+            tpCloseBtn.onclick = closeTypingModal;
+        }
+
+        if (tpModal) {
+            tpModal.onclick = (e) => {
+                if (e.target === tpModal) {
+                    closeTypingModal();
+                }
+            };
+        }
+
+        renderDailyTyping();
 
     }
 
