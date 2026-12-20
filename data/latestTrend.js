@@ -518,7 +518,7 @@ const latestTrendQuestions = [
     "category": "テクノロジ系",
     "subcategory": "セキュリティ",
     "level": 4,
-    "question": "拠点オフィスや在宅勤務の端末からクラウドサービスへ安全かつ高速にアクセスするため、ネットワーク機能とセキュリティ機能を統合してクラウド上から提供するSASE（Secure Access Service Edge）の説明として、最も適切なものはどれか。",
+    "question": "テレワークやクラウド利用が進む企業のセキュリティアーキテクチャとして注目される「SASE（Secure Access Service Edge）」の説明として、最も適切なものはどれか。",
     "choices": [
       "通信制御機能とセキュリティ機能をクラウド上で統合提供する仕組み",
       "社内網の境界に専用機器を設置し複数防御機能を1台に集約する製品",
