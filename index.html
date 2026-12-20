@@ -10,8 +10,8 @@
 
     <title>ITパスポート400</title>
 
-    <link rel="stylesheet" href="css/style.css?v=20261213">
-    <link rel="stylesheet" href="css/home.css?v=20261213">
+    <link rel="stylesheet" href="css/style.css?v=20261220">
+    <link rel="stylesheet" href="css/home.css?v=20261220">
 
 </head>
 
@@ -341,6 +341,45 @@ class="menuCard">
 
 </button>
 
+<button
+id="srsBtn"
+class="menuCard">
+
+<h3>🧠 間隔反復</h3>
+
+<p>
+
+<span id="srsCount">
+
+0
+
+</span>
+
+問（忘れる前に今日復習）
+
+</p>
+
+</button>
+
+<div id="topExamCard" class="menuCard topExamCard">
+    <div id="topExamBtn" class="topExamMainArea">
+        <h3>📝 模擬試験</h3>
+        <p id="topExamDesc">本番配分（100問・120分）</p>
+    </div>
+    <div class="topExamCountRow">
+        <label for="examCountInput">問題数：</label>
+        <input
+            type="number"
+            id="examCountInput"
+            min="10"
+            max="100"
+            step="10"
+            value="100"
+            class="dailyQuestionCountInput topExamCountInput">
+        <span>問</span>
+    </div>
+</div>
+
 </section>
 
 <section class="statusCard">
@@ -475,6 +514,10 @@ class="menuCard">
 
 </table>
 
+<button type="button" id="studyStatusResetBtn" class="dailyChallengeResetBtn studyStatusResetBtn">
+🗑️ 学習状況をリセットする
+</button>
+
 </section>
 
 <section class="statusCard mt30">
@@ -577,7 +620,7 @@ class="menuCard">
 
 <button class="menuCard" id="examBtn">
 
-📝 模擬試験（100問）
+📝 模擬試験（問題数設定可）
 
 <p>
 
@@ -586,6 +629,18 @@ class="menuCard">
 </p>
 
 </button>
+
+<a class="menuCard" id="ipaPastExamLink" href="https://www.ipa.go.jp/shiken/mondai-kaiotu/index.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:block;">
+
+<h3>📚 IPA公式 公開問題</h3>
+
+<p>
+
+直近の過去問PDF（令和2〜7年度）を公式サイトで確認
+
+</p>
+
+</a>
 
 <button class="menuCard" id="scenarioBtn">
 
@@ -704,35 +759,35 @@ class="menuCard">
 
 </main>
 
-<script src="data/security.js?v=20261213"></script>
-<script src="data/network.js?v=20261213"></script>
-<script src="data/database.js?v=20261213"></script>
-<script src="data/strategy.js?v=20261213"></script>
-<script src="data/projectManagement.js?v=20261213"></script>
-<script src="data/systemDevelopment.js?v=20261213"></script>
-<script src="data/systemHardware.js?v=20261213"></script>
-<script src="data/law.js?v=20261213"></script>
-<script src="data/serviceManagement.js?v=20261213"></script>
-<script src="data/aiCloud.js?v=20261213"></script>
-<script src="data/review.js?v=20261213"></script>
-<script src="data/calculation.js?v=20261213"></script>
-<script src="data/latestTrend.js?v=20261213"></script>
-<script src="data/businessDesign.js?v=20261213"></script>
-<script src="data/englishDaily.js?v=20261213"></script>
-<script src="data/typingDaily.js?v=20261213"></script>
+<script src="data/security.js?v=20261220"></script>
+<script src="data/network.js?v=20261220"></script>
+<script src="data/database.js?v=20261220"></script>
+<script src="data/strategy.js?v=20261220"></script>
+<script src="data/projectManagement.js?v=20261220"></script>
+<script src="data/systemDevelopment.js?v=20261220"></script>
+<script src="data/systemHardware.js?v=20261220"></script>
+<script src="data/law.js?v=20261220"></script>
+<script src="data/serviceManagement.js?v=20261220"></script>
+<script src="data/aiCloud.js?v=20261220"></script>
+<script src="data/review.js?v=20261220"></script>
+<script src="data/calculation.js?v=20261220"></script>
+<script src="data/latestTrend.js?v=20261220"></script>
+<script src="data/businessDesign.js?v=20261220"></script>
+<script src="data/englishDaily.js?v=20261220"></script>
+<script src="data/typingDaily.js?v=20261220"></script>
 
-<script src="js/questions.js?v=20261213"></script>
+<script src="js/questions.js?v=20261220"></script>
 
-<script src="js/storage.js?v=20261213"></script>
+<script src="js/storage.js?v=20261220"></script>
 
 <!-- クラウド同期（複数端末で共有する場合に使用） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/firebaseConfig.js?v=20261213"></script>
-<script src="js/sync.js?v=20261213"></script>
-<script src="js/gameFx.js?v=20261213"></script>
+<script src="js/firebaseConfig.js?v=20261220"></script>
+<script src="js/sync.js?v=20261220"></script>
+<script src="js/gameFx.js?v=20261220"></script>
 
-<script src="js/home.js?v=20261213"></script>
+<script src="js/home.js?v=20261220"></script>
 
 </body>
 

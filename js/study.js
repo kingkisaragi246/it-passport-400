@@ -217,6 +217,21 @@ switch(studyMode){
 
         break;
 
+    case "srs":
+
+        const dueSrsIds =
+        typeof getDueSpacedRepetitionIds === "function"
+            ? getDueSpacedRepetitionIds(progress, questions)
+            : [];
+
+        studyQuestions = questions.filter(q =>
+
+            dueSrsIds.includes(q.id)
+
+        );
+
+        break;
+
     case "examMistakes":
 
         const examMistakeIds =
@@ -316,22 +331,36 @@ switch(studyMode){
 
         }
 
+        const rawExamCount = parseInt(
+            sessionStorage.getItem("examQuestionCount") ||
+            localStorage.getItem("itpassport400_exam_count") ||
+            "100",
+            10
+        );
+        const targetExamCount = !isNaN(rawExamCount)
+            ? Math.max(10, Math.min(100, rawExamCount))
+            : 100;
+
+        const targetStrategy = Math.round(targetExamCount * 0.35);
+        const targetManagement = Math.round(targetExamCount * 0.20);
+        const targetTechnology = Math.max(1, targetExamCount - targetStrategy - targetManagement);
+
         const examStrategy =
         sampleQuestions(
             questions.filter(q=>q.category==="ストラテジ系"),
-            35
+            targetStrategy
         );
 
         const examManagement =
         sampleQuestions(
             questions.filter(q=>q.category==="マネジメント系"),
-            20
+            targetManagement
         );
 
         const examTechnology =
         sampleQuestions(
             questions.filter(q=>q.category==="テクノロジ系"),
-            45
+            targetTechnology
         );
 
         studyQuestions = shuffleArray([
@@ -360,6 +389,10 @@ if(studyQuestions.length===0){
     if (studyMode === "daily") {
 
         alert("🎉 本日のタスクはすべて完了（全問正解）しています！お疲れさまでした。");
+
+    } else if (studyMode === "srs") {
+
+        alert("🎉 今日の間隔反復（復習予定の問題）はありません！\n新しく解いた問題が 2日目・4日目・7日目・14日目に自動でここに追加されます。");
 
     } else {
 
@@ -655,6 +688,239 @@ if (isTimeAttackMode) {
 updateGameHudUI();
 
 // ===============================
+// ADHD・聴覚学習サポート機能
+// （隠して思い出す / 音声読み上げ / 10分集中タイマー）
+// ===============================
+
+const RECALL_MODE_KEY = "itpassport400_recall_mode";
+const AUTO_READ_KEY = "itpassport400_auto_read";
+const READ_SPEED_KEY = "itpassport400_read_speed";
+const READ_SPEED_OPTIONS = [0.9, 1.0, 1.25];
+
+const recallModeToggleBtnEl = document.getElementById("recallModeToggleBtn");
+const readQuestionBtnEl = document.getElementById("readQuestionBtn");
+const autoReadToggleBtnEl = document.getElementById("autoReadToggleBtn");
+const readSpeedBtnEl = document.getElementById("readSpeedBtn");
+const readExplanationBtnEl = document.getElementById("readExplanationBtn");
+const recallCoverEl = document.getElementById("recallCover");
+const revealChoicesBtnEl = document.getElementById("revealChoicesBtn");
+const focusTimerDisplayEl = document.getElementById("focusTimerDisplay");
+const focusTimerBtnEl = document.getElementById("focusTimerBtn");
+
+let recallModeEnabled = (() => {
+    try {
+        return localStorage.getItem(RECALL_MODE_KEY) === "1";
+    } catch {
+        return false;
+    }
+})();
+
+let autoReadEnabled = (() => {
+    try {
+        return localStorage.getItem(AUTO_READ_KEY) === "1";
+    } catch {
+        return false;
+    }
+})();
+
+let readSpeedIndex = (() => {
+    try {
+        const saved = parseFloat(localStorage.getItem(READ_SPEED_KEY) || "1.0");
+        const idx = READ_SPEED_OPTIONS.indexOf(saved);
+        return idx >= 0 ? idx : 1;
+    } catch {
+        return 1;
+    }
+})();
+
+function stopJapaneseSpeech() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+function speakJapaneseText(textStr) {
+    if (!textStr || typeof window === "undefined" || !("speechSynthesis" in window)) {
+        alert("お使いのブラウザは音声読み上げに対応していません。");
+        return;
+    }
+    try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(textStr);
+        utter.lang = "ja-JP";
+        utter.rate = READ_SPEED_OPTIONS[readSpeedIndex] || 1.0;
+        window.speechSynthesis.speak(utter);
+    } catch (e) {
+        console.warn("音声読み上げに失敗しました", e);
+    }
+}
+
+function applyRecallVisibility(showChoicesNow) {
+    if (!recallCoverEl || !choices) return;
+    if (recallModeEnabled && !showChoicesNow && !isCurrentQuestionAnswered) {
+        recallCoverEl.style.display = "block";
+        choices.style.display = "none";
+    } else {
+        recallCoverEl.style.display = "none";
+        choices.style.display = "flex";
+    }
+}
+
+function updateSupportBarUI() {
+    if (recallModeToggleBtnEl) {
+        recallModeToggleBtnEl.textContent = recallModeEnabled
+            ? "🙈 隠して思い出す ON"
+            : "🙈 隠して思い出す OFF";
+        recallModeToggleBtnEl.classList.toggle("active", recallModeEnabled);
+    }
+    if (autoReadToggleBtnEl) {
+        autoReadToggleBtnEl.textContent = autoReadEnabled
+            ? "🎧 自動読み上げ ON"
+            : "🎧 自動読み上げ OFF";
+        autoReadToggleBtnEl.classList.toggle("active", autoReadEnabled);
+    }
+    if (readSpeedBtnEl) {
+        const rate = READ_SPEED_OPTIONS[readSpeedIndex] || 1.0;
+        readSpeedBtnEl.textContent = `⚡ ${rate}x`;
+    }
+}
+
+if (recallModeToggleBtnEl) {
+    recallModeToggleBtnEl.onclick = () => {
+        recallModeEnabled = !recallModeEnabled;
+        try {
+            localStorage.setItem(RECALL_MODE_KEY, recallModeEnabled ? "1" : "0");
+        } catch {
+            // ignore
+        }
+        updateSupportBarUI();
+        applyRecallVisibility(false);
+    };
+}
+
+if (revealChoicesBtnEl) {
+    revealChoicesBtnEl.onclick = () => {
+        applyRecallVisibility(true);
+        if (typeof GameFX !== "undefined") {
+            GameFX.playClick();
+        }
+    };
+}
+
+if (readQuestionBtnEl) {
+    readQuestionBtnEl.onclick = () => {
+        const q = studyQuestions[current];
+        if (q) {
+            speakJapaneseText(q.question);
+        }
+    };
+}
+
+if (autoReadToggleBtnEl) {
+    autoReadToggleBtnEl.onclick = () => {
+        autoReadEnabled = !autoReadEnabled;
+        try {
+            localStorage.setItem(AUTO_READ_KEY, autoReadEnabled ? "1" : "0");
+        } catch {
+            // ignore
+        }
+        updateSupportBarUI();
+        if (autoReadEnabled && studyQuestions[current] && !isCurrentQuestionAnswered) {
+            speakJapaneseText(studyQuestions[current].question);
+        } else if (!autoReadEnabled) {
+            stopJapaneseSpeech();
+        }
+    };
+}
+
+if (readSpeedBtnEl) {
+    readSpeedBtnEl.onclick = () => {
+        readSpeedIndex = (readSpeedIndex + 1) % READ_SPEED_OPTIONS.length;
+        try {
+            localStorage.setItem(READ_SPEED_KEY, String(READ_SPEED_OPTIONS[readSpeedIndex]));
+        } catch {
+            // ignore
+        }
+        updateSupportBarUI();
+    };
+}
+
+if (readExplanationBtnEl) {
+    readExplanationBtnEl.onclick = () => {
+        const q = studyQuestions[current];
+        if (!q) return;
+        const expText = typeof q.explanation === "string"
+            ? q.explanation
+            : (q.explanation && q.explanation.correct ? q.explanation.correct : "");
+        if (expText) {
+            speakJapaneseText(expText);
+        }
+    };
+}
+
+// 10分集中 → 5分休憩タイマー
+const FOCUS_WORK_SEC = 600;
+const FOCUS_BREAK_SEC = 300;
+let focusPhase = "work"; // "work" | "break"
+let focusRemainingSec = FOCUS_WORK_SEC;
+let focusIntervalId = null;
+
+function renderFocusTimer() {
+    if (focusTimerDisplayEl) {
+        const mins = String(Math.floor(focusRemainingSec / 60)).padStart(2, "0");
+        const secs = String(focusRemainingSec % 60).padStart(2, "0");
+        focusTimerDisplayEl.textContent =
+            (focusPhase === "break" ? "☕ " : "") + `${mins}:${secs}`;
+        focusTimerDisplayEl.classList.toggle("breakPhase", focusPhase === "break");
+    }
+    if (focusTimerBtnEl) {
+        if (focusIntervalId) {
+            focusTimerBtnEl.textContent = "⏸️ 一時停止";
+            focusTimerBtnEl.classList.add("running");
+        } else {
+            focusTimerBtnEl.textContent = focusPhase === "break" ? "☕ 休憩スタート" : "⏱️ 10分集中";
+            focusTimerBtnEl.classList.remove("running");
+        }
+    }
+}
+
+if (focusTimerBtnEl) {
+    focusTimerBtnEl.onclick = () => {
+        if (focusIntervalId) {
+            clearInterval(focusIntervalId);
+            focusIntervalId = null;
+            renderFocusTimer();
+            return;
+        }
+        focusIntervalId = setInterval(() => {
+            focusRemainingSec = Math.max(0, focusRemainingSec - 1);
+            renderFocusTimer();
+            if (focusRemainingSec <= 0) {
+                clearInterval(focusIntervalId);
+                focusIntervalId = null;
+                if (typeof GameFX !== "undefined") {
+                    GameFX.playFanfare();
+                }
+                if (focusPhase === "work") {
+                    alert("☕ 10分間おつかれさま！\n立ち上がって水を飲み、5分間休憩しましょう。");
+                    focusPhase = "break";
+                    focusRemainingSec = FOCUS_BREAK_SEC;
+                } else {
+                    alert("⏱️ 5分間の休憩が終わりました！次の10分集中を始めましょう。");
+                    focusPhase = "work";
+                    focusRemainingSec = FOCUS_WORK_SEC;
+                }
+                renderFocusTimer();
+            }
+        }, 1000);
+        renderFocusTimer();
+    };
+}
+
+updateSupportBarUI();
+renderFocusTimer();
+
+// ===============================
 // Initialize
 // ===============================
 
@@ -662,7 +928,8 @@ const examTimerEl =
 document.getElementById("examTimer");
 
 let examTimerInterval = null;
-let examRemainingSeconds = 120 * 60; // 120分（本番と同じ）
+const examTotalMinutes = isExamMode ? Math.max(10, Math.round(studyQuestions.length * 1.2)) : 120;
+let examRemainingSeconds = examTotalMinutes * 60; // 1問あたり1.2分（100問なら120分）
 
 if (isExamMode && examTimerEl) {
 
@@ -893,6 +1160,12 @@ function showQuestion(){
     currentQuestionAnswerCorrect = false;
     questionShownAt = Date.now();
 
+    applyRecallVisibility(false);
+    stopJapaneseSpeech();
+    if (autoReadEnabled) {
+        speakJapaneseText(q.question);
+    }
+
     if (nextBtn) {
 
         nextBtn.disabled = true;
@@ -1037,6 +1310,12 @@ function answer(index){
     // 4択回答時点で自動的に初期理解度（正解なら「理解できた」、不正解なら「苦手」）を記録する
     // （後から理解度ボタンを押した場合はそちらで上書きされる）
     const autoLevel = isCorrect ? "good" : "bad";
+
+    applyRecallVisibility(true);
+
+    if (typeof updateSpacedRepetition === "function") {
+        updateSpacedRepetition(progress, q.id, isCorrect, autoLevel);
+    }
 
     if (studyMode === "daily") {
 
@@ -1414,6 +1693,7 @@ function finishExam(){
 
 nextBtn.onclick = () => {
 
+    stopJapaneseSpeech();
     current++;
 
     progress.current = current;
@@ -1421,7 +1701,11 @@ nextBtn.onclick = () => {
     progress.totalAnswered = totalAnswered;
     progress.lastStudy = new Date().toISOString();
 
-    saveProgress(progress);
+    if (typeof updateSpacedRepetition === "function") {
+        updateSpacedRepetition(progress, qId, currentQuestionAnswerCorrect, level);
+    } else {
+        saveProgress(progress);
+    }
 
     if (isExamMode) {
 
@@ -1710,7 +1994,11 @@ function setUnderstanding(level){
 
     progress.lastStudy = new Date().toISOString();
 
-    saveProgress(progress);
+    if (typeof updateSpacedRepetition === "function") {
+        updateSpacedRepetition(progress, qId, currentQuestionAnswerCorrect, level);
+    } else {
+        saveProgress(progress);
+    }
 
     // クリックしたことが分かるよう、選択状態を見た目に反映する
     [understandGood, understandNormal, understandBad].forEach(btn=>{
@@ -1786,6 +2074,14 @@ document.addEventListener("keydown", (e) => {
     if (dailyRoundSummary && dailyRoundSummary.style.display !== "none") return;
 
     if (!isCurrentQuestionAnswered) {
+
+        if (recallCoverEl && recallCoverEl.style.display !== "none") {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                applyRecallVisibility(true);
+            }
+            return;
+        }
 
         const keyMap = {
             "1": 0, "a": 0, "A": 0,

@@ -1973,3 +1973,38 @@
     color: #64748b;
     text-align: center;
 }
+
+
+/* ==========================
+   Top Mock Exam Card & Status Reset
+========================== */
+
+.topExamCard {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.topExamMainArea {
+    cursor: pointer;
+}
+
+.topExamCountRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px dashed #dce6f2;
+    font-size: 13px;
+    color: #475569;
+    font-weight: 600;
+}
+
+.topExamCountInput {
+    width: 68px;
+}
+
+.studyStatusResetBtn {
+    margin-top: 20px;
+}

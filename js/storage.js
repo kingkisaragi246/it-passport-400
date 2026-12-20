@@ -24,6 +24,8 @@ function defaultProgress() {
 
         understanding: {},
 
+        spacedRepetition: {},
+
         studyHistory: [],
 
         lastStudy: null,
@@ -636,7 +638,7 @@ function ensureDailyChallenge(progress, allQuestions) {
 
         }
 
-        // 存在しない問題IDを除去した結果、設定問題数より少なくなっている場合は不足分を補充する
+        // 設定問題数と今日の問題リスト数が異なる場合、回答済みを優先して即座に増減する
         if (daily.questionIds.length < daily.dailyQuestionCount && validIdSet.size > 0) {
 
             const shortage = daily.dailyQuestionCount - daily.questionIds.length;
@@ -655,6 +657,25 @@ function ensureDailyChallenge(progress, allQuestions) {
             const addedIds = candidates.slice(0, shortage).map(q => q.id);
 
             daily.questionIds.push(...addedIds);
+            saveProgress(progress);
+
+        } else if (daily.questionIds.length > daily.dailyQuestionCount) {
+
+            const solvedSet = new Set(daily.solvedIds || []);
+            const statusMap = daily.dailyStatus || {};
+            const prioritized = [
+                ...daily.questionIds.filter(id => solvedSet.has(id)),
+                ...daily.questionIds.filter(id => !solvedSet.has(id) && (id in statusMap)),
+                ...daily.questionIds.filter(id => !solvedSet.has(id) && !(id in statusMap))
+            ];
+            daily.questionIds = prioritized.slice(0, daily.dailyQuestionCount);
+            const keptSet = new Set(daily.questionIds);
+            daily.solvedIds = (daily.solvedIds || []).filter(id => keptSet.has(id));
+            Object.keys(statusMap).forEach(idKey => {
+                if (!keptSet.has(Number(idKey))) {
+                    delete statusMap[idKey];
+                }
+            });
             saveProgress(progress);
 
         }
@@ -1679,9 +1700,38 @@ function setDailyEnglishQuestionCount(progress, trackKey, count, englishPool) {
     const trackPool = getEnglishTrackPool(englishPool, trackKey);
     const trackCategories = getEnglishTrackCategories(trackKey, trackPool);
 
-    if (trackPool.length > 0 && tr.attemptedIds.length === 0 && tr.solvedIds.length === 0) {
+    if (trackPool.length > 0) {
 
-        tr.questionIds = pickEnglishQuestionsBalanced(tr.questionCount, tr.usedPool, trackPool, trackCategories);
+        if (tr.attemptedIds.length === 0 && tr.solvedIds.length === 0) {
+
+            tr.questionIds = pickEnglishQuestionsBalanced(tr.questionCount, tr.usedPool, trackPool, trackCategories);
+
+        } else if (tr.questionIds.length < tr.questionCount) {
+
+            const shortage = tr.questionCount - tr.questionIds.length;
+            const excludeSet = new Set(tr.questionIds);
+            const candidates = trackPool
+                .filter(q => !excludeSet.has(q.id))
+                .sort(() => Math.random() - 0.5);
+            candidates.slice(0, shortage).forEach(q => {
+                tr.questionIds.push(q.id);
+            });
+
+        } else if (tr.questionIds.length > tr.questionCount) {
+
+            const solvedSet = new Set(tr.solvedIds || []);
+            const attemptedSet = new Set(tr.attemptedIds || []);
+            const prioritized = [
+                ...tr.questionIds.filter(id => solvedSet.has(id)),
+                ...tr.questionIds.filter(id => !solvedSet.has(id) && attemptedSet.has(id)),
+                ...tr.questionIds.filter(id => !solvedSet.has(id) && !attemptedSet.has(id))
+            ];
+            tr.questionIds = prioritized.slice(0, tr.questionCount);
+            const keptSet = new Set(tr.questionIds);
+            tr.solvedIds = (tr.solvedIds || []).filter(id => keptSet.has(id));
+            tr.attemptedIds = (tr.attemptedIds || []).filter(id => keptSet.has(id));
+
+        }
 
     }
 
@@ -2134,9 +2184,35 @@ function setDailyTypingQuestionCount(progress, count, typingPool) {
         ? typingPool
         : (typeof typingDailyQuestions !== "undefined" ? typingDailyQuestions : []);
 
-    if (pool.length > 0 && tp.solvedIds.length === 0) {
+    if (pool.length > 0) {
 
-        tp.questionIds = pickTypingQuestionsBalanced(tp.questionCount, tp.usedPool, pool);
+        if (tp.solvedIds.length === 0) {
+
+            tp.questionIds = pickTypingQuestionsBalanced(tp.questionCount, tp.usedPool, pool);
+
+        } else if (tp.questionIds.length < tp.questionCount) {
+
+            const shortage = tp.questionCount - tp.questionIds.length;
+            const excludeSet = new Set(tp.questionIds);
+            const candidates = pool
+                .filter(q => !excludeSet.has(q.id))
+                .sort(() => Math.random() - 0.5);
+            candidates.slice(0, shortage).forEach(q => {
+                tp.questionIds.push(q.id);
+            });
+
+        } else if (tp.questionIds.length > tp.questionCount) {
+
+            const solvedSet = new Set(tp.solvedIds || []);
+            const prioritized = [
+                ...tp.questionIds.filter(id => solvedSet.has(id)),
+                ...tp.questionIds.filter(id => !solvedSet.has(id))
+            ];
+            tp.questionIds = prioritized.slice(0, tp.questionCount);
+            const keptSet = new Set(tp.questionIds);
+            tp.solvedIds = (tp.solvedIds || []).filter(id => keptSet.has(id));
+
+        }
 
     }
 
@@ -2232,5 +2308,126 @@ function hasDailyTypingAttempted(progress) {
     if (!tp) return false;
 
     return Array.isArray(tp.solvedIds) && tp.solvedIds.length > 0;
+
+}
+
+// ===============================
+// 間隔反復（1→2→4→7→14日目ルール）
+// ===============================
+
+const SRS_STEP_OFFSETS = [1, 2, 3, 7];
+
+function addDaysToDateString(dateStr, days) {
+
+    const base = new Date(dateStr + "T00:00:00");
+    base.setDate(base.getDate() + days);
+
+    const y = base.getFullYear();
+    const m = String(base.getMonth() + 1).padStart(2, "0");
+    const d = String(base.getDate()).padStart(2, "0");
+
+    return `${y}-${m}-${d}`;
+
+}
+
+function updateSpacedRepetition(progress, questionId, isCorrect, level) {
+
+    if (!progress.spacedRepetition || typeof progress.spacedRepetition !== "object") {
+
+        progress.spacedRepetition = {};
+
+    }
+
+    const today = todayDateString();
+    const key = String(questionId);
+    const currentEntry = progress.spacedRepetition[key];
+
+    if (!isCorrect || level === "bad") {
+
+        progress.spacedRepetition[key] = {
+            step: 0,
+            nextDate: addDaysToDateString(today, SRS_STEP_OFFSETS[0]),
+            lastReviewDate: today
+        };
+
+    } else {
+
+        const prevStep = currentEntry && typeof currentEntry.step === "number"
+            ? currentEntry.step
+            : -1;
+        const nextStep = Math.min(prevStep + 1, SRS_STEP_OFFSETS.length - 1);
+        const offsetDays = SRS_STEP_OFFSETS[nextStep];
+
+        progress.spacedRepetition[key] = {
+            step: nextStep,
+            nextDate: addDaysToDateString(today, offsetDays),
+            lastReviewDate: today
+        };
+
+    }
+
+    saveProgress(progress);
+
+    return progress.spacedRepetition[key];
+
+}
+
+function getDueSpacedRepetitionIds(progress, allQuestions) {
+
+    if (!progress || !progress.spacedRepetition || typeof progress.spacedRepetition !== "object") {
+
+        return [];
+
+    }
+
+    const today = todayDateString();
+    const validIdSet = Array.isArray(allQuestions)
+        ? new Set(allQuestions.map(q => q.id))
+        : null;
+
+    const dueIds = [];
+
+    Object.keys(progress.spacedRepetition).forEach(key => {
+
+        const qId = Number(key);
+        const entry = progress.spacedRepetition[key];
+
+        if (!entry || !entry.nextDate) return;
+        if (validIdSet && !validIdSet.has(qId)) return;
+
+        if (entry.nextDate <= today) {
+            dueIds.push(qId);
+        }
+
+    });
+
+    return dueIds;
+
+}
+
+// -------------------------------
+// 学習状況のみをリセット
+// （毎日の学習・英語・タイピング・カレンダーは維持）
+// -------------------------------
+
+function resetStudyStatus(progress) {
+
+    const fresh = defaultProgress();
+
+    progress.current = 0;
+    progress.correct = 0;
+    progress.totalAnswered = 0;
+    progress.weakQuestions = [];
+    progress.favoriteQuestions = [];
+    progress.understanding = {};
+    progress.spacedRepetition = {};
+    progress.studyHistory = [];
+    progress.lastStudy = null;
+    progress.examHistory = [];
+    progress.gameStats = fresh.gameStats;
+
+    saveProgress(progress);
+
+    return progress;
 
 }

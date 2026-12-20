@@ -77,20 +77,9 @@ const GameFX = (() => {
         playTone(660, 0.06, "triangle", 0, 0.08);
     }
 
-    // コンボ数に応じて音階が上昇する正解サウンド（ペンタトニックスケール）
-    const SCALE_FREQS = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
-
-    function playCorrect(combo = 1) {
-        if (isMuted()) return;
-        const idx = Math.min(Math.max(combo - 1, 0), SCALE_FREQS.length - 1);
-        const baseFreq = SCALE_FREQS[idx];
-        playTone(baseFreq, 0.14, "triangle", 0, 0.15);
-        playTone(baseFreq * 1.25, 0.18, "sine", 0.07, 0.12);
-
-        if (combo > 0 && combo % 5 === 0) {
-            // 5コンボ節目の追加キラキラ音
-            playTone(baseFreq * 1.5, 0.24, "sine", 0.14, 0.13);
-        }
+    // 正解時の効果音は無効化（要望により無音）
+    function playCorrect() {
+        return;
     }
 
     function playWrong() {

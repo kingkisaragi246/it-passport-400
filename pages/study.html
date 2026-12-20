@@ -9,8 +9,8 @@
 
     <title>ITパスポート400 | 学習</title>
 
-    <link rel="stylesheet" href="../css/style.css?v=20261213">
-    <link rel="stylesheet" href="../css/study.css?v=20261213">
+    <link rel="stylesheet" href="../css/style.css?v=20261220">
+    <link rel="stylesheet" href="../css/study.css?v=20261220">
 
 </head>
 
@@ -49,6 +49,19 @@
     <button type="button" id="soundToggleBtn" class="soundToggleBtn" title="効果音 ON/OFF">🔊 効果音 ON</button>
 </div>
 
+<div class="studySupportBar" id="studySupportBar">
+    <div class="supportGroup">
+        <button type="button" id="recallModeToggleBtn" class="supportBtn" title="選択肢を隠して先に頭の中で思い出す練習">🙈 隠して思い出す OFF</button>
+        <button type="button" id="readQuestionBtn" class="supportBtn" title="問題文を音声で読み上げる">🔊 問題を読む</button>
+        <button type="button" id="autoReadToggleBtn" class="supportBtn" title="新しい問題が出たら自動で読み上げる">🎧 自動読み上げ OFF</button>
+        <button type="button" id="readSpeedBtn" class="supportBtn" title="読み上げ速度を切り替え">⚡ 1.0x</button>
+    </div>
+    <div class="supportGroup">
+        <span id="focusTimerDisplay" class="focusTimerDisplay">10:00</span>
+        <button type="button" id="focusTimerBtn" class="supportBtn supportTimerBtn" title="10分集中→5分休憩タイマー">⏱️ 10分集中</button>
+    </div>
+</div>
+
 <div class="studyMetaRow">
 
 <div id="examTimer" class="examTimer" style="display:none;">⏱ 残り時間 120:00</div>
@@ -79,6 +92,11 @@
 
 </h3>
 
+<div id="recallCover" class="recallCover" style="display:none;">
+    <p class="recallCoverText">🧠 まずは選択肢を見ずに、頭の中で答えを思い出してみよう！（声に出すと記憶定着UP）</p>
+    <button type="button" id="revealChoicesBtn" class="primaryButton recallRevealBtn">👀 選択肢を表示する</button>
+</div>
+
 <div id="choices">
 
 </div>
@@ -101,6 +119,7 @@ style="display:none;">
 <h3>
 
 ✅ 正解の理由
+<button type="button" id="readExplanationBtn" class="supportBtn readExpBtn">🔊 解説を読む</button>
 
 </h3>
 
@@ -255,31 +274,31 @@ disabled>
 
 </main>
 
-<script src="../data/security.js?v=20261213"></script>
-<script src="../data/network.js?v=20261213"></script>
-<script src="../data/database.js?v=20261213"></script>
-<script src="../data/strategy.js?v=20261213"></script>
-<script src="../data/projectManagement.js?v=20261213"></script>
-<script src="../data/systemDevelopment.js?v=20261213"></script>
-<script src="../data/systemHardware.js?v=20261213"></script>
-<script src="../data/law.js?v=20261213"></script>
-<script src="../data/serviceManagement.js?v=20261213"></script>
-<script src="../data/aiCloud.js?v=20261213"></script>
-<script src="../data/review.js?v=20261213"></script>
-<script src="../data/calculation.js?v=20261213"></script>
-<script src="../data/latestTrend.js?v=20261213"></script>
-<script src="../data/businessDesign.js?v=20261213"></script>
-<script src="../js/questions.js?v=20261213"></script>
-<script src="../js/storage.js?v=20261213"></script>
+<script src="../data/security.js?v=20261220"></script>
+<script src="../data/network.js?v=20261220"></script>
+<script src="../data/database.js?v=20261220"></script>
+<script src="../data/strategy.js?v=20261220"></script>
+<script src="../data/projectManagement.js?v=20261220"></script>
+<script src="../data/systemDevelopment.js?v=20261220"></script>
+<script src="../data/systemHardware.js?v=20261220"></script>
+<script src="../data/law.js?v=20261220"></script>
+<script src="../data/serviceManagement.js?v=20261220"></script>
+<script src="../data/aiCloud.js?v=20261220"></script>
+<script src="../data/review.js?v=20261220"></script>
+<script src="../data/calculation.js?v=20261220"></script>
+<script src="../data/latestTrend.js?v=20261220"></script>
+<script src="../data/businessDesign.js?v=20261220"></script>
+<script src="../js/questions.js?v=20261220"></script>
+<script src="../js/storage.js?v=20261220"></script>
 
 <!-- クラウド同期（複数端末で共有する場合に使用） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="../js/firebaseConfig.js?v=20261213"></script>
-<script src="../js/sync.js?v=20261213"></script>
-<script src="../js/gameFx.js?v=20261213"></script>
+<script src="../js/firebaseConfig.js?v=20261220"></script>
+<script src="../js/sync.js?v=20261220"></script>
+<script src="../js/gameFx.js?v=20261220"></script>
 
-<script src="../js/study.js?v=20261213"></script>
+<script src="../js/study.js?v=20261220"></script>
 
 </body>
 

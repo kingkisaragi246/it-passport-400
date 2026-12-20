@@ -158,34 +158,19 @@ if(reviewBtn){
 }
 
 // -------------------------------
-// Mock Exam（模擬試験）
+// Spaced Repetition（間隔反復）
 // -------------------------------
 
-const examBtn =
-document.getElementById("examBtn");
+const srsBtn =
+document.getElementById("srsBtn");
 
-if(examBtn){
+if(srsBtn){
 
-    examBtn.onclick = ()=>{
-
-        const strategyCount = getCategoryCount("ストラテジ系");
-        const managementCount = getCategoryCount("マネジメント系");
-        const technologyCount = getCategoryCount("テクノロジ系");
-
-        if (strategyCount < 35 || managementCount < 20 || technologyCount < 45) {
-
-            alert(
-"模擬試験を実施するには、各分野に一定数以上の問題が必要です。\n" +
-`（ストラテジ系: ${strategyCount}/35、マネジメント系: ${managementCount}/20、テクノロジ系: ${technologyCount}/45）`
-            );
-
-            return;
-
-        }
+    srsBtn.onclick = ()=>{
 
         sessionStorage.setItem(
             "studyMode",
-            "exam"
+            "srs"
         );
 
         location.href =
@@ -193,6 +178,84 @@ if(examBtn){
 
     };
 
+}
+
+// -------------------------------
+// Mock Exam（模擬試験・問題数設定可）
+// -------------------------------
+
+const EXAM_COUNT_STORAGE_KEY = "itpassport400_exam_count";
+const examCountInput = document.getElementById("examCountInput");
+const topExamBtn = document.getElementById("topExamBtn");
+const topExamDesc = document.getElementById("topExamDesc");
+const examBtn = document.getElementById("examBtn");
+
+function getSavedExamCount() {
+    try {
+        const raw = parseInt(localStorage.getItem(EXAM_COUNT_STORAGE_KEY) || "100", 10);
+        if (!isNaN(raw) && raw >= 10 && raw <= 100) return raw;
+    } catch {
+        // ignore
+    }
+    return 100;
+}
+
+function updateExamCountUI(count) {
+    const clamped = Math.max(10, Math.min(100, count));
+    const minutes = Math.round(clamped * 1.2);
+    if (examCountInput) {
+        examCountInput.value = clamped;
+    }
+    if (topExamDesc) {
+        topExamDesc.textContent = `本番配分（${clamped}問・${minutes}分）`;
+    }
+}
+
+function startMockExam() {
+    const count = getSavedExamCount();
+    const strategyNeed = Math.round(count * 0.35);
+    const managementNeed = Math.round(count * 0.20);
+    const technologyNeed = Math.max(1, count - strategyNeed - managementNeed);
+
+    const strategyCount = getCategoryCount("ストラテジ系");
+    const managementCount = getCategoryCount("マネジメント系");
+    const technologyCount = getCategoryCount("テクノロジ系");
+
+    if (strategyCount < strategyNeed || managementCount < managementNeed || technologyCount < technologyNeed) {
+        alert(
+            "模擬試験を実施するには、各分野に一定数以上の問題が必要です。\n" +
+            `（ストラテジ系: ${strategyCount}/${strategyNeed}、マネジメント系: ${managementCount}/${managementNeed}、テクノロジ系: ${technologyCount}/${technologyNeed}）`
+        );
+        return;
+    }
+
+    sessionStorage.setItem("examQuestionCount", String(count));
+    sessionStorage.setItem("studyMode", "exam");
+    location.href = "pages/study.html";
+}
+
+if (examCountInput) {
+    updateExamCountUI(getSavedExamCount());
+    examCountInput.onchange = () => {
+        const value = parseInt(examCountInput.value, 10);
+        const clamped = !isNaN(value) ? Math.max(10, Math.min(100, value)) : 100;
+        try {
+            localStorage.setItem(EXAM_COUNT_STORAGE_KEY, String(clamped));
+        } catch {
+            // ignore
+        }
+        updateExamCountUI(clamped);
+    };
+} else {
+    updateExamCountUI(getSavedExamCount());
+}
+
+if (topExamBtn) {
+    topExamBtn.onclick = startMockExam;
+}
+
+if (examBtn) {
+    examBtn.onclick = startMockExam;
 }
 
 // -------------------------------
@@ -732,6 +795,16 @@ if(reviewCount){
 
 }
 
+const srsCount =
+document.getElementById("srsCount");
+
+if(srsCount && typeof getDueSpacedRepetitionIds === "function"){
+
+    srsCount.textContent =
+    getDueSpacedRepetitionIds(progress, questions).length;
+
+}
+
 const homeLastStudy =
 document.getElementById("homeLastStudy");
 
@@ -989,6 +1062,9 @@ if (dailyChallengeCard && progress.dailyChallenge) {
                 }
 
                 renderDailyChallenge();
+                if (typeof refreshCalendar === "function") {
+                    refreshCalendar();
+                }
 
             }
 
@@ -2086,6 +2162,36 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
 const dailyChallengeResetBtn =
 document.getElementById("dailyChallengeResetBtn");
+
+const studyStatusResetBtn =
+document.getElementById("studyStatusResetBtn");
+
+if (studyStatusResetBtn && typeof resetStudyStatus === "function") {
+
+    studyStatusResetBtn.onclick = () => {
+
+        const confirmed = confirm(
+"「学習状況」の記録（正答数・回答数・苦手問題・お気に入り・理解度・間隔反復・\n" +
+"学習履歴・模擬試験の履歴・ゲームの自己ベスト）をすべてリセットします。\n\n" +
+"※「毎日の学習」の記録・カレンダー・英語チェックリスト項目には影響しません。\n\n" +
+"よろしいですか？"
+        );
+
+        if (!confirmed) {
+
+            return;
+
+        }
+
+        resetStudyStatus(progress);
+
+        alert("学習状況をリセットしました。");
+
+        location.reload();
+
+    };
+
+}
 
 if (dailyChallengeResetBtn && typeof resetDailyChallenge === "function") {
 
