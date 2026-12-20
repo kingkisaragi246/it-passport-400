@@ -739,9 +739,11 @@ function stopJapaneseSpeech() {
     }
 }
 
-function speakJapaneseText(textStr) {
+function speakJapaneseText(textStr, silent = false) {
     if (!textStr || typeof window === "undefined" || !("speechSynthesis" in window)) {
-        alert("お使いのブラウザは音声読み上げに対応していません。");
+        if (!silent) {
+            alert("お使いのブラウザは音声読み上げに対応していません。");
+        }
         return;
     }
     try {
@@ -1545,6 +1547,14 @@ function answer(index){
 
     }
 
+    // 解答後は「正解の理由」だけを自動で音声読み上げ（耳でも覚えるため）
+    const correctReasonText = typeof q.explanation === "string"
+        ? q.explanation
+        : (q.explanation && q.explanation.correct ? q.explanation.correct : "");
+    if (correctReasonText) {
+        speakJapaneseText(correctReasonText, true);
+    }
+
     // ===============================
     // 保存
     // ===============================
@@ -1846,23 +1856,18 @@ function showDailyRoundSummary() {
             GameFX.launchConfetti(70);
         }
 
-        const englishDone =
-        typeof isDailyEnglishComplete === "function"
-            ? isDailyEnglishComplete(progress)
-            : true;
+        const pendingLabels =
+        typeof getPendingDailyTaskLabels === "function"
+            ? getPendingDailyTaskLabels(progress)
+            : [];
 
-        const typingDone =
-        typeof isDailyTypingComplete === "function"
-            ? isDailyTypingComplete(progress)
-            : true;
-
-        const allDailyDone = englishDone && typingDone;
+        const allDailyDone = pendingLabels.length === 0;
 
         if (dailySummaryBadge) {
 
             dailySummaryBadge.textContent = allDailyDone
                 ? "🎉 本日のタスク完了"
-                : "✅ ITパスポート完了（英語・タイピング残りあり）";
+                : `✅ ITパスポート完了（残り：${pendingLabels.join("・")}）`;
             dailySummaryBadge.classList.add("cleared");
 
         }
@@ -1878,8 +1883,8 @@ function showDailyRoundSummary() {
         if (dailySummaryDesc) {
 
             dailySummaryDesc.textContent = allDailyDone
-                ? `ITパスポート全 ${dailyTotal} 問・英語タスク・タイピング練習をすべて完了しました！\nカレンダーに「◎」が記録されました。お疲れさまでした！`
-                : `ITパスポート全 ${dailyTotal} 問すべてに1度以上正解しました！\nホーム画面で「英語タスク」と「タイピング練習」も完了すると、カレンダーに「◎」が記録されます。`;
+                ? `選択した本日のタスク（ITパスポート全 ${dailyTotal} 問を含む）をすべて完了しました！\nカレンダーに「◎」が記録されました。お疲れさまでした！`
+                : `ITパスポート全 ${dailyTotal} 問すべてに1度以上正解しました！\nホーム画面で残りのタスク（${pendingLabels.join("・")}）も完了すると、カレンダーに「◎」が記録されます。`;
 
         }
 

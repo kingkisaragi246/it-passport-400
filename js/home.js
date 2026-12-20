@@ -945,25 +945,20 @@ if (dailyChallengeCard && progress.dailyChallenge) {
 
         if (descEl) {
 
-            const englishDone =
-            typeof isDailyEnglishComplete === "function"
-                ? isDailyEnglishComplete(progress)
-                : true;
-
-            const typingDone =
-            typeof isDailyTypingComplete === "function"
-                ? isDailyTypingComplete(progress)
-                : true;
+            const pendingLabels =
+            typeof getPendingDailyTaskLabels === "function"
+                ? getPendingDailyTaskLabels(progress)
+                : [];
 
             if (remaining.length === 0) {
 
-                if (englishDone && typingDone) {
+                if (pendingLabels.length === 0) {
 
-                    descEl.textContent = "🎉 本日のタスク（ITパスポート＋英語＋タイピング）はすべて完了しました！お疲れさまでした。";
+                    descEl.textContent = "🎉 本日選択しているタスクはすべて完了しました！お疲れさまでした。";
 
                 } else {
 
-                    descEl.textContent = "✅ ITパスポートの本日の問題は完了しました！下の英語・タイピングタスクも完了するとカレンダーに「◎」がつきます。";
+                    descEl.textContent = `✅ ITパスポートの本日の問題は完了しました！残りのタスク（${pendingLabels.join("・")}）も完了するとカレンダーに「◎」がつきます。`;
 
                 }
 
@@ -2152,6 +2147,86 @@ if (dailyChallengeCard && progress.dailyChallenge) {
         renderDailyTyping();
 
     }
+
+    // -------------------------------
+    // ⚙️ 毎日のタスクに含める項目のチェック表
+    // -------------------------------
+
+    const dailyTaskConfigBody =
+    document.getElementById("dailyTaskConfigBody");
+
+    function applyDailyTaskExcludedStyles() {
+        if (typeof getDailyEnabledTasks !== "function") return;
+        const enabled = getDailyEnabledTasks(progress);
+
+        const typingSec = document.getElementById("dailyTypingSection");
+        if (typingSec) {
+            typingSec.classList.toggle("dailyTaskExcluded", !enabled.typing);
+        }
+
+        const itQuizStatus = document.getElementById("dailyEnglishItQuizStatus");
+        const itBlock = itQuizStatus ? itQuizStatus.closest(".dailyEnglishSubBlock") : null;
+        if (itBlock) {
+            itBlock.classList.toggle("dailyTaskExcluded", !enabled.englishIt);
+        }
+
+        const dailyQuizStatus = document.getElementById("dailyEnglishDailyQuizStatus");
+        const dailyBlock = dailyQuizStatus ? dailyQuizStatus.closest(".dailyEnglishSubBlock") : null;
+        if (dailyBlock) {
+            dailyBlock.classList.toggle("dailyTaskExcluded", !enabled.englishDaily);
+        }
+
+        const chkStatus = document.getElementById("dailyEnglishChecklistStatus");
+        const chkBlock = chkStatus ? chkStatus.closest(".dailyEnglishSubBlock") : null;
+        if (chkBlock) {
+            chkBlock.classList.toggle("dailyTaskExcluded", !enabled.englishChecklist);
+        }
+    }
+
+    function renderDailyTaskConfigTable() {
+        if (!dailyTaskConfigBody || typeof DAILY_TASK_DEFINITIONS === "undefined" || typeof getDailyEnabledTasks !== "function") {
+            return;
+        }
+
+        const enabled = getDailyEnabledTasks(progress);
+        dailyTaskConfigBody.innerHTML = "";
+
+        DAILY_TASK_DEFINITIONS.forEach(def => {
+            const tr = document.createElement("tr");
+
+            const tdLabel = document.createElement("td");
+            tdLabel.textContent = def.label;
+
+            const tdCheck = document.createElement("td");
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.className = "dailyTaskConfigCheckbox";
+            cb.checked = Boolean(enabled[def.key]);
+
+            cb.onchange = () => {
+                const res = toggleDailyEnabledTask(progress, def.key, cb.checked);
+                if (!res.ok) {
+                    cb.checked = true;
+                    alert("最低1つは毎日のタスクに含める必要があります。");
+                    return;
+                }
+                applyDailyTaskExcludedStyles();
+                renderDailyChallenge();
+                if (typeof refreshCalendar === "function") {
+                    refreshCalendar();
+                }
+            };
+
+            tdCheck.appendChild(cb);
+            tr.appendChild(tdLabel);
+            tr.appendChild(tdCheck);
+            dailyTaskConfigBody.appendChild(tr);
+        });
+
+        applyDailyTaskExcludedStyles();
+    }
+
+    renderDailyTaskConfigTable();
 
 }
 

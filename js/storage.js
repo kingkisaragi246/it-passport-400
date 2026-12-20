@@ -130,6 +130,20 @@ function defaultProgress() {
 
                 bestAccuracyToday: 0
 
+            },
+
+            enabledTasks: {
+
+                it: true,
+
+                englishIt: true,
+
+                englishDaily: true,
+
+                englishChecklist: true,
+
+                typing: true
+
             }
 
         }
@@ -701,34 +715,41 @@ function ensureDailyChallenge(progress, allQuestions) {
         const solvedSet = new Set(daily.solvedIds || []);
 
         // 「その日のタスクをクリアした（カレンダーに◎がつく）」かどうかは、
-        // ITパスポートの本日の問題（全問1度以上正解）＋英語タスク（ミニ課題＆チェックリスト）の両方完了で判定する。
-        // （既存データとの後方互換のため、英語データ未導入だった日はITパスポートのみで判定する）
-        const itCleared =
-        daily.questionIds.every(id => solvedSet.has(id));
+        // 毎日のタスクとして有効（enabledTasks）に設定されている項目すべてが完了したかで判定する。
+        const enabled = getDailyEnabledTasks(progress);
+        const itCleared = !enabled.it || daily.questionIds.every(id => solvedSet.has(id));
 
         let englishCleared = true;
         if (daily.english && daily.english.date === daily.date) {
-            let enQuizDone = false;
             if (daily.english.tracks && typeof daily.english.tracks === "object") {
-                enQuizDone = ["it", "daily"].every(trackKey => {
-                    const tr = daily.english.tracks[trackKey];
-                    const trQIds = tr && Array.isArray(tr.questionIds) ? tr.questionIds : [];
-                    const trSolved = new Set(tr && Array.isArray(tr.solvedIds) ? tr.solvedIds : []);
-                    return trQIds.length > 0 && trQIds.every(id => trSolved.has(id));
-                });
+                const itTr = daily.english.tracks.it;
+                const itQIds = itTr && Array.isArray(itTr.questionIds) ? itTr.questionIds : [];
+                const itSolved = new Set(itTr && Array.isArray(itTr.solvedIds) ? itTr.solvedIds : []);
+                const enItDone = !enabled.englishIt || (itQIds.length > 0 && itQIds.every(id => itSolved.has(id)));
+
+                const dTr = daily.english.tracks.daily;
+                const dQIds = dTr && Array.isArray(dTr.questionIds) ? dTr.questionIds : [];
+                const dSolved = new Set(dTr && Array.isArray(dTr.solvedIds) ? dTr.solvedIds : []);
+                const enDailyDone = !enabled.englishDaily || (dQIds.length > 0 && dQIds.every(id => dSolved.has(id)));
+
+                const enItems = Array.isArray(daily.english.checklistItems) ? daily.english.checklistItems : [];
+                const enChecked = new Set(Array.isArray(daily.english.checkedIds) ? daily.english.checkedIds : []);
+                const enCheckDone = !enabled.englishChecklist || enItems.every(item => enChecked.has(item.id));
+
+                englishCleared = enItDone && enDailyDone && enCheckDone;
             } else {
                 const enQIds = Array.isArray(daily.english.questionIds) ? daily.english.questionIds : [];
                 const enSolved = new Set(Array.isArray(daily.english.solvedIds) ? daily.english.solvedIds : []);
-                enQuizDone = enQIds.length > 0 && enQIds.every(id => enSolved.has(id));
+                const enQuizDone = !(enabled.englishIt || enabled.englishDaily) || (enQIds.length > 0 && enQIds.every(id => enSolved.has(id)));
+                const enItems = Array.isArray(daily.english.checklistItems) ? daily.english.checklistItems : [];
+                const enChecked = new Set(Array.isArray(daily.english.checkedIds) ? daily.english.checkedIds : []);
+                const enCheckDone = !enabled.englishChecklist || enItems.every(item => enChecked.has(item.id));
+                englishCleared = enQuizDone && enCheckDone;
             }
-            const enItems = Array.isArray(daily.english.checklistItems) ? daily.english.checklistItems : [];
-            const enChecked = new Set(Array.isArray(daily.english.checkedIds) ? daily.english.checkedIds : []);
-            const enCheckDone = enItems.every(item => enChecked.has(item.id));
-            englishCleared = enQuizDone && enCheckDone;
         }
 
         let typingCleared = true;
-        if (daily.typing && daily.typing.date === daily.date) {
+        if (enabled.typing && daily.typing && daily.typing.date === daily.date) {
             const tpQIds = Array.isArray(daily.typing.questionIds) ? daily.typing.questionIds : [];
             const tpSolved = new Set(Array.isArray(daily.typing.solvedIds) ? daily.typing.solvedIds : []);
             typingCleared = tpQIds.length > 0 && tpQIds.every(id => tpSolved.has(id));
@@ -1046,22 +1067,38 @@ function hasDailyAttempted(progress) {
 
     }
 
-    const solved = ensureDailySolvedIds(progress);
-    const statusKeys = Object.keys(daily.dailyStatus || {});
+    const enabled = getDailyEnabledTasks(progress);
 
-    if (solved.length > 0 || statusKeys.length > 0) {
-
-        return true;
-
+    if (enabled.it) {
+        const solved = ensureDailySolvedIds(progress);
+        const statusKeys = Object.keys(daily.dailyStatus || {});
+        if (solved.length > 0 || statusKeys.length > 0) {
+            return true;
+        }
     }
 
-    if (hasDailyEnglishAttempted(progress)) {
-
-        return true;
-
+    const en = daily.english;
+    if (en) {
+        if (enabled.englishIt && en.tracks && en.tracks.it) {
+            if ((en.tracks.it.attemptedIds || []).length > 0 || (en.tracks.it.solvedIds || []).length > 0) {
+                return true;
+            }
+        }
+        if (enabled.englishDaily && en.tracks && en.tracks.daily) {
+            if ((en.tracks.daily.attemptedIds || []).length > 0 || (en.tracks.daily.solvedIds || []).length > 0) {
+                return true;
+            }
+        }
+        if (enabled.englishChecklist && (en.checkedIds || []).length > 0) {
+            return true;
+        }
     }
 
-    return hasDailyTypingAttempted(progress);
+    if (enabled.typing && hasDailyTypingAttempted(progress)) {
+        return true;
+    }
+
+    return false;
 
 }
 
@@ -1101,10 +1138,18 @@ function isDailyComplete(progress) {
 }
 
 // 今日の分が、カレンダー上で「クリア（◎）」と表示すべき状態かどうか。
-// ITパスポートの本日の問題 ＋ 英語（ミニ課題＆チェックリスト）＋ タイピング練習を完了していれば「◎」。
+// 有効（enabledTasks）に選択された項目すべてを完了していれば「◎」。
 function isDailyCleared(progress) {
 
-    return isDailyComplete(progress) && isDailyEnglishComplete(progress) && isDailyTypingComplete(progress);
+    const enabled = getDailyEnabledTasks(progress);
+
+    if (enabled.it && !isDailyComplete(progress)) return false;
+    if (enabled.englishIt && !isDailyEnglishTrackQuizComplete(progress, "it")) return false;
+    if (enabled.englishDaily && !isDailyEnglishTrackQuizComplete(progress, "daily")) return false;
+    if (enabled.englishChecklist && !isDailyEnglishChecklistComplete(progress)) return false;
+    if (enabled.typing && !isDailyTypingComplete(progress)) return false;
+
+    return Object.values(enabled).some(Boolean);
 
 }
 
@@ -1288,6 +1333,7 @@ function resetDailyChallenge(progress) {
     });
     progress.dailyChallenge.english.checklistItems = preservedChecklist;
     progress.dailyChallenge.typing.questionCount = preservedTypingCount;
+    progress.dailyChallenge.enabledTasks = getDailyEnabledTasks(progress);
 
     saveProgress(progress);
 
@@ -2429,5 +2475,88 @@ function resetStudyStatus(progress) {
     saveProgress(progress);
 
     return progress;
+
+}
+
+// ===============================
+// 毎日のタスクに含める項目の選択設定
+// ===============================
+
+const DAILY_TASK_DEFINITIONS = [
+    { key: "it", label: "ITパスポート（本日の問題）" },
+    { key: "englishIt", label: "情報・IT英語ミニ課題" },
+    { key: "englishDaily", label: "日常英語ミニ課題" },
+    { key: "englishChecklist", label: "外部学習チェックリスト" },
+    { key: "typing", label: "タイピング練習" }
+];
+
+function getDefaultEnabledTasks() {
+    return {
+        it: true,
+        englishIt: true,
+        englishDaily: true,
+        englishChecklist: true,
+        typing: true
+    };
+}
+
+function getDailyEnabledTasks(progress) {
+
+    const raw = progress && progress.dailyChallenge && progress.dailyChallenge.enabledTasks;
+    const defaults = getDefaultEnabledTasks();
+
+    if (!raw || typeof raw !== "object") {
+        return defaults;
+    }
+
+    const result = {};
+    DAILY_TASK_DEFINITIONS.forEach(def => {
+        result[def.key] = raw[def.key] !== undefined ? Boolean(raw[def.key]) : true;
+    });
+
+    if (!Object.values(result).some(Boolean)) {
+        result.it = true;
+    }
+
+    return result;
+
+}
+
+function toggleDailyEnabledTask(progress, taskKey, checked) {
+
+    if (!progress.dailyChallenge) {
+        progress.dailyChallenge = defaultProgress().dailyChallenge;
+    }
+
+    const current = getDailyEnabledTasks(progress);
+    const nextValue = Boolean(checked);
+
+    if (!nextValue) {
+        const activeCount = Object.values(current).filter(Boolean).length;
+        if (activeCount <= 1 && current[taskKey]) {
+            return { ok: false, enabled: current };
+        }
+    }
+
+    current[taskKey] = nextValue;
+    progress.dailyChallenge.enabledTasks = current;
+    saveProgress(progress);
+
+    return { ok: true, enabled: current };
+
+}
+
+function getPendingDailyTaskLabels(progress) {
+
+    const enabled = getDailyEnabledTasks(progress);
+    const pending = [];
+
+    if (enabled.it && !isDailyComplete(progress)) pending.push("ITパスポート");
+    if (enabled.englishIt && !isDailyEnglishTrackQuizComplete(progress, "it")) pending.push("情報・IT英語");
+    if (enabled.englishDaily && !isDailyEnglishTrackQuizComplete(progress, "daily")) pending.push("日常英語");
+    if (enabled.englishChecklist && !isDailyEnglishChecklistComplete(progress)) pending.push("外部学習チェックリスト");
+    if (enabled.typing && !isDailyTypingComplete(progress)) pending.push("タイピング練習");
+
+    return pending;
 
 }

@@ -2008,3 +2008,79 @@
 .studyStatusResetBtn {
     margin-top: 20px;
 }
+
+
+/* ==========================
+   Daily Task Config Table
+========================== */
+
+.dailyTaskConfigCard {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #dce6f2;
+    border-radius: 12px;
+}
+
+.dailyTaskConfigHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.dailyTaskConfigHeader h4 {
+    margin: 0;
+    font-size: 14px;
+    color: #1e3a5f;
+}
+
+.dailyTaskConfigNote {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.dailyTaskConfigTable {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 13px;
+}
+
+.dailyTaskConfigTable th,
+.dailyTaskConfigTable td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dailyTaskConfigTable th {
+    background: #eef4ff;
+    color: #1565c0;
+    text-align: left;
+    font-weight: 700;
+}
+
+.dailyTaskConfigTable th:last-child,
+.dailyTaskConfigTable td:last-child {
+    text-align: center;
+    width: 100px;
+}
+
+.dailyTaskConfigTable tr:last-child td {
+    border-bottom: none;
+}
+
+.dailyTaskConfigCheckbox {
+    width: 18px;
+    height: 18px;
+    accent-color: #1976d2;
+    cursor: pointer;
+}
+
+.dailyTaskExcluded {
+    opacity: 0.52;
+}
