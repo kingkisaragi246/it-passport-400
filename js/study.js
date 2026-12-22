@@ -733,6 +733,60 @@ let readSpeedIndex = (() => {
     }
 })();
 
+let cachedBestJaVoice = null;
+
+function pickBestJapaneseVoice() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const jaVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("ja"));
+    if (jaVoices.length === 0) return null;
+
+    // より自然なニューラル／オンライン音声を優先
+    const scoreVoice = (v) => {
+        const name = (v.name || "").toLowerCase();
+        let score = 0;
+        if (name.includes("natural") || name.includes("online")) score += 100;
+        if (name.includes("nanami")) score += 40;
+        if (name.includes("keita")) score += 35;
+        if (name.includes("aoi") || name.includes("mayu") || name.includes("shiori")) score += 30;
+        if (name.includes("google")) score += 25;
+        if (name.includes("kyoko") || name.includes("o-ren") || name.includes("otoya")) score += 20;
+        if (!v.localService) score += 10;
+        return score;
+    };
+
+    const sorted = [...jaVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a));
+    return sorted[0] || null;
+}
+
+if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    cachedBestJaVoice = pickBestJapaneseVoice();
+    window.speechSynthesis.onvoiceschanged = () => {
+        cachedBestJaVoice = pickBestJapaneseVoice();
+    };
+}
+
+function normalizeTextForSpeech(raw) {
+    if (!raw) return "";
+    return String(raw)
+        .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "") // 絵文字・記号除去
+        .replace(/＝/g, " イコール ")
+        .replace(/=/g, " イコール ")
+        .replace(/÷/g, " 割る ")
+        .replace(/×/g, " かける ")
+        .replace(/＋/g, " 足す ")
+        .replace(/－/g, " 引く ")
+        .replace(/→/g, " から ")
+        .replace(/≦/g, " 以下 ")
+        .replace(/≧/g, " 以上 ")
+        .replace(/%/g, " パーセント")
+        .replace(/[【】「」『』]/g, "、")
+        .replace(/[（()）]/g, "、")
+        .replace(/\s+/g, " ")
+        .replace(/、+/g, "、")
+        .trim();
+}
+
 function stopJapaneseSpeech() {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
@@ -748,8 +802,16 @@ function speakJapaneseText(textStr, silent = false) {
     }
     try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(textStr);
+        const cleaned = normalizeTextForSpeech(textStr);
+        if (!cleaned) return;
+        const utter = new SpeechSynthesisUtterance(cleaned);
         utter.lang = "ja-JP";
+        const voice = cachedBestJaVoice || pickBestJapaneseVoice();
+        if (voice) {
+            cachedBestJaVoice = voice;
+            utter.voice = voice;
+        }
+        utter.pitch = 1.0;
         utter.rate = READ_SPEED_OPTIONS[readSpeedIndex] || 1.0;
         window.speechSynthesis.speak(utter);
     } catch (e) {
@@ -1711,11 +1773,7 @@ nextBtn.onclick = () => {
     progress.totalAnswered = totalAnswered;
     progress.lastStudy = new Date().toISOString();
 
-    if (typeof updateSpacedRepetition === "function") {
-        updateSpacedRepetition(progress, qId, currentQuestionAnswerCorrect, level);
-    } else {
-        saveProgress(progress);
-    }
+    saveProgress(progress);
 
     if (isExamMode) {
 
