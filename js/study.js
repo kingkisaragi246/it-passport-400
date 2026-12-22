@@ -341,33 +341,64 @@ switch(studyMode){
             ? Math.max(10, Math.min(100, rawExamCount))
             : 100;
 
-        const targetStrategy = Math.round(targetExamCount * 0.35);
-        const targetManagement = Math.round(targetExamCount * 0.20);
-        const targetTechnology = Math.max(1, targetExamCount - targetStrategy - targetManagement);
+        const examScope =
+            sessionStorage.getItem("examScope") ||
+            localStorage.getItem("itpassport400_exam_scope") ||
+            "all";
 
-        const examStrategy =
-        sampleQuestions(
-            questions.filter(q=>q.category==="ストラテジ系"),
-            targetStrategy
-        );
+        if (examScope === "all") {
 
-        const examManagement =
-        sampleQuestions(
-            questions.filter(q=>q.category==="マネジメント系"),
-            targetManagement
-        );
+            const targetStrategy = Math.round(targetExamCount * 0.35);
+            const targetManagement = Math.round(targetExamCount * 0.20);
+            const targetTechnology = Math.max(1, targetExamCount - targetStrategy - targetManagement);
 
-        const examTechnology =
-        sampleQuestions(
-            questions.filter(q=>q.category==="テクノロジ系"),
-            targetTechnology
-        );
+            const examStrategy =
+            sampleQuestions(
+                questions.filter(q=>q.category==="ストラテジ系"),
+                targetStrategy
+            );
 
-        studyQuestions = shuffleArray([
-            ...examStrategy,
-            ...examManagement,
-            ...examTechnology
-        ]);
+            const examManagement =
+            sampleQuestions(
+                questions.filter(q=>q.category==="マネジメント系"),
+                targetManagement
+            );
+
+            const examTechnology =
+            sampleQuestions(
+                questions.filter(q=>q.category==="テクノロジ系"),
+                targetTechnology
+            );
+
+            studyQuestions = shuffleArray([
+                ...examStrategy,
+                ...examManagement,
+                ...examTechnology
+            ]);
+
+        } else {
+
+            let scopedPool = [];
+            if (examScope === "ストラテジ系" || examScope === "マネジメント系" || examScope === "テクノロジ系") {
+                scopedPool = questions.filter(q => q.category === examScope);
+            } else if (examScope === "calculation") {
+                scopedPool = typeof calculationQuestions !== "undefined"
+                    ? calculationQuestions
+                    : questions.filter(q => q.id >= 1201 && q.id <= 1299);
+            } else if (examScope === "aiCloud") {
+                const aiList = typeof aiCloudQuestions !== "undefined" ? aiCloudQuestions : [];
+                const trendList = typeof latestTrendQuestions !== "undefined" ? latestTrendQuestions : [];
+                const idSet = new Set([...aiList.map(q => q.id), ...trendList.map(q => q.id)]);
+                scopedPool = questions.filter(q => idSet.has(q.id) || q.subcategory === "AI・クラウド");
+            } else if (examScope === "security") {
+                scopedPool = questions.filter(q => q.subcategory === "セキュリティ");
+            } else {
+                scopedPool = [...questions];
+            }
+
+            studyQuestions = sampleQuestions(scopedPool, targetExamCount);
+
+        }
 
         break;
 

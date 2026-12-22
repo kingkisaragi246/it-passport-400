@@ -185,7 +185,19 @@ if(srsBtn){
 // -------------------------------
 
 const EXAM_COUNT_STORAGE_KEY = "itpassport400_exam_count";
+const EXAM_SCOPE_STORAGE_KEY = "itpassport400_exam_scope";
+const EXAM_SCOPE_LABELS = {
+    all: "本番配分",
+    "ストラテジ系": "ストラテジ系",
+    "マネジメント系": "マネジメント系",
+    "テクノロジ系": "テクノロジ系",
+    calculation: "計算・数学問題",
+    aiCloud: "AI・クラウド・最新動向",
+    security: "セキュリティ重点"
+};
+
 const examCountInput = document.getElementById("examCountInput");
+const examScopeSelect = document.getElementById("examScopeSelect");
 const topExamBtn = document.getElementById("topExamBtn");
 const topExamDesc = document.getElementById("topExamDesc");
 const examBtn = document.getElementById("examBtn");
@@ -200,42 +212,104 @@ function getSavedExamCount() {
     return 100;
 }
 
-function updateExamCountUI(count) {
+function getSavedExamScope() {
+    try {
+        const raw = localStorage.getItem(EXAM_SCOPE_STORAGE_KEY) || "all";
+        if (raw in EXAM_SCOPE_LABELS) return raw;
+    } catch {
+        // ignore
+    }
+    return "all";
+}
+
+function getExamPoolByScope(scope) {
+    if (scope === "ストラテジ系" || scope === "マネジメント系" || scope === "テクノロジ系") {
+        return questions.filter(q => q.category === scope);
+    }
+    if (scope === "calculation") {
+        return typeof calculationQuestions !== "undefined"
+            ? calculationQuestions
+            : questions.filter(q => q.id >= 1201 && q.id <= 1299);
+    }
+    if (scope === "aiCloud") {
+        const aiList = typeof aiCloudQuestions !== "undefined" ? aiCloudQuestions : [];
+        const trendList = typeof latestTrendQuestions !== "undefined" ? latestTrendQuestions : [];
+        const idSet = new Set([...aiList.map(q => q.id), ...trendList.map(q => q.id)]);
+        return questions.filter(q => idSet.has(q.id) || q.subcategory === "AI・クラウド");
+    }
+    if (scope === "security") {
+        return questions.filter(q => q.subcategory === "セキュリティ");
+    }
+    return questions;
+}
+
+function updateExamCountUI(count, scopeOverride) {
+    const scope = scopeOverride || getSavedExamScope();
     const clamped = Math.max(10, Math.min(100, count));
-    const minutes = Math.round(clamped * 1.2);
+    const poolSize = scope === "all" ? clamped : getExamPoolByScope(scope).length;
+    const effectiveCount = scope === "all" ? clamped : Math.min(clamped, poolSize);
+    const minutes = Math.max(10, Math.round(effectiveCount * 1.2));
+
     if (examCountInput) {
         examCountInput.value = clamped;
     }
+    if (examScopeSelect) {
+        examScopeSelect.value = scope;
+    }
     if (topExamDesc) {
-        topExamDesc.textContent = `本番配分（${clamped}問・${minutes}分）`;
+        const scopeLabel = EXAM_SCOPE_LABELS[scope] || "本番配分";
+        topExamDesc.textContent = `${scopeLabel}（${effectiveCount}問・${minutes}分）`;
     }
 }
 
 function startMockExam() {
     const count = getSavedExamCount();
-    const strategyNeed = Math.round(count * 0.35);
-    const managementNeed = Math.round(count * 0.20);
-    const technologyNeed = Math.max(1, count - strategyNeed - managementNeed);
+    const scope = getSavedExamScope();
 
-    const strategyCount = getCategoryCount("ストラテジ系");
-    const managementCount = getCategoryCount("マネジメント系");
-    const technologyCount = getCategoryCount("テクノロジ系");
+    if (scope === "all") {
+        const strategyNeed = Math.round(count * 0.35);
+        const managementNeed = Math.round(count * 0.20);
+        const technologyNeed = Math.max(1, count - strategyNeed - managementNeed);
 
-    if (strategyCount < strategyNeed || managementCount < managementNeed || technologyCount < technologyNeed) {
-        alert(
-            "模擬試験を実施するには、各分野に一定数以上の問題が必要です。\n" +
-            `（ストラテジ系: ${strategyCount}/${strategyNeed}、マネジメント系: ${managementCount}/${managementNeed}、テクノロジ系: ${technologyCount}/${technologyNeed}）`
-        );
-        return;
+        const strategyCount = getCategoryCount("ストラテジ系");
+        const managementCount = getCategoryCount("マネジメント系");
+        const technologyCount = getCategoryCount("テクノロジ系");
+
+        if (strategyCount < strategyNeed || managementCount < managementNeed || technologyCount < technologyNeed) {
+            alert(
+                "模擬試験を実施するには、各分野に一定数以上の問題が必要です。\n" +
+                `（ストラテジ系: ${strategyCount}/${strategyNeed}、マネジメント系: ${managementCount}/${managementNeed}、テクノロジ系: ${technologyCount}/${technologyNeed}）`
+            );
+            return;
+        }
+    } else {
+        const pool = getExamPoolByScope(scope);
+        if (pool.length === 0) {
+            alert("選択した出題範囲の問題がありません。");
+            return;
+        }
     }
 
     sessionStorage.setItem("examQuestionCount", String(count));
+    sessionStorage.setItem("examScope", scope);
     sessionStorage.setItem("studyMode", "exam");
     location.href = "pages/study.html";
 }
 
+if (examScopeSelect) {
+    examScopeSelect.onchange = () => {
+        const nextScope = examScopeSelect.value in EXAM_SCOPE_LABELS ? examScopeSelect.value : "all";
+        try {
+            localStorage.setItem(EXAM_SCOPE_STORAGE_KEY, nextScope);
+        } catch {
+            // ignore
+        }
+        updateExamCountUI(getSavedExamCount(), nextScope);
+    };
+}
+
 if (examCountInput) {
-    updateExamCountUI(getSavedExamCount());
+    updateExamCountUI(getSavedExamCount(), getSavedExamScope());
     examCountInput.onchange = () => {
         const value = parseInt(examCountInput.value, 10);
         const clamped = !isNaN(value) ? Math.max(10, Math.min(100, value)) : 100;
@@ -244,10 +318,10 @@ if (examCountInput) {
         } catch {
             // ignore
         }
-        updateExamCountUI(clamped);
+        updateExamCountUI(clamped, getSavedExamScope());
     };
 } else {
-    updateExamCountUI(getSavedExamCount());
+    updateExamCountUI(getSavedExamCount(), getSavedExamScope());
 }
 
 if (topExamBtn) {

@@ -2005,6 +2005,17 @@
     width: 68px;
 }
 
+.topExamScopeSelect {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+    background: #fff;
+    color: #1e293b;
+}
+
 .studyStatusResetBtn {
     margin-top: 20px;
 }
